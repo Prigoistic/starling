@@ -140,3 +140,24 @@ func playheadClampsToGrid(progress: Double, column: Int) {
     for _ in 0..<20 { g.step(progress: 0, using: &rng) }
     #expect(g.ripple == nil)
 }
+
+@Test func sporesSpawnRoughlyEveryTwoSecondsAndAllDieOut() {
+    var field = SporeField(rows: 6)
+    var rng = SplitMix64(seed: 11)
+    var spawned = 0
+    for _ in 0..<1600 {
+        field.step(spawning: true, using: &rng)
+        spawned += field.spores.filter { $0.hop == 0 }.count
+    }
+    #expect((70...130).contains(spawned))
+    for _ in 0...SporeField.lifeRange.upperBound { field.step(spawning: false, using: &rng) }
+    #expect(field.spores.isEmpty)
+}
+
+@Test func sporeFadesAsItHops() {
+    let fresh = Spore(side: .left, row: 0, hop: 0, life: 5)
+    var old = fresh
+    old.hop = 5
+    #expect(fresh.opacity == 1)
+    #expect(old.opacity < 0.2)
+}
