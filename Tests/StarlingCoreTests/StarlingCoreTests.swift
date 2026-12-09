@@ -198,20 +198,3 @@ func playheadClampsToGrid(progress: Double, column: Int) {
     let top = busiestProcesses(previous: before, current: after, elapsedNanos: 1000, limit: 3)
     #expect(top == [ProcessLoad(pid: 2, name: "b", percent: 30), ProcessLoad(pid: 1, name: "a", percent: 10)])
 }
-
-@Test(arguments: [1, 7, 42]) func runnerNeverHitsAnObstacleAndKeepsExploring(seed: UInt64) {
-    var rng = SplitMix64(seed: seed)
-    var runner = Runner(columns: 60, using: &rng)
-    var jumps = 0, pecks = 0, last = runner.activity
-    for _ in 0..<20_000 {
-        runner.step(using: &rng)
-        #expect(!runner.collides)
-        if runner.activity != last {
-            if case .jumping(0) = runner.activity { jumps += 1 }
-            if case .pecking = runner.activity, case .running = last { pecks += 1 }
-            last = runner.activity
-        }
-    }
-    #expect(jumps > 300)
-    #expect(pecks > 20)
-}

@@ -45,9 +45,6 @@ struct NotchView: View {
                     expandedContent(layout)
                 } else if model.display != .idle {
                     compactContent(layout)
-                } else if ambient.policy.idleLife {
-                    RunnerView(width: layout.idleSize.width, height: layout.notchHeight)
-                        .transition(.opacity)
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .top)
@@ -65,7 +62,6 @@ struct NotchView: View {
     private func targetSize(_ layout: NotchLayout, expanded: Bool) -> CGSize {
         if expanded { return layout.expandedSize }
         if model.display != .idle { return layout.compactSize }
-        if ambient.policy.idleLife { return layout.idleSize }
         return layout.hasHardwareNotch ? CGSize(width: layout.notchWidth, height: layout.notchHeight) : .zero
     }
 
