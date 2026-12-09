@@ -1,6 +1,6 @@
 import Foundation
 
-public enum PlayerKind: String, CaseIterable, Sendable {
+public enum PlayerKind: String, CaseIterable, Codable, Sendable {
     case spotify
     case music
 

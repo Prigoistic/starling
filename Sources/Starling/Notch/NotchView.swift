@@ -14,7 +14,7 @@ struct NotchView: View {
 
     var body: some View {
         let layout = ui.layout
-        let expanded = ui.isExpanded && model.display != .idle
+        let expanded = ui.isExpanded
         let size = targetSize(layout, expanded: expanded)
 
         ZStack(alignment: .top) {
@@ -105,7 +105,8 @@ struct NotchView: View {
             case .needsPermission(let player):
                 permissionPrompt(player)
             case .idle:
-                EmptyView()
+                IdlePanel(model: model)
+                    .padding(.bottom, 14)
             }
         }
         .padding(.horizontal, 30)

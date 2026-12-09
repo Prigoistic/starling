@@ -34,6 +34,10 @@ final class ScriptBridge: @unchecked Sendable {
         return RawPlayerInfo(descriptor: result)
     }
 
+    func launchAndPlay(_ player: PlayerKind) async throws {
+        _ = try await run("tell application \"\(player.appName)\" to play")
+    }
+
     func send(_ command: PlayerCommand, to player: PlayerKind) async throws {
         guard isRunning(player) else { return }
         _ = try await run("tell application \"\(player.appName)\" to \(command.appleScriptVerb)")

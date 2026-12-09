@@ -66,12 +66,9 @@ final class NotchController {
     }
 
     private func trackHover() {
-        let hoverable: Bool = switch model.display {
-        case .idle: false
-        case .playing, .needsPermission: true
-        }
-        let zone = ui.isExpanded ? ui.layout.expandedSize : ui.layout.compactSize
-        let inside = hoverable && ui.layout.frame(for: zone, screenFrame: screenFrame).insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
+        let collapsed = model.display == .idle ? ui.layout.idleSize : ui.layout.compactSize
+        let zone = ui.isExpanded ? ui.layout.expandedSize : collapsed
+        let inside = ui.layout.frame(for: zone, screenFrame: screenFrame).insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
         guard inside != ui.isExpanded else { return }
         ui.isExpanded = inside
         panel.ignoresMouseEvents = !inside

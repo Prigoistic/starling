@@ -12,6 +12,18 @@ struct CoverChange: Equatable {
     var startedAt: Date
 }
 
+struct LastPlayed: Codable, Equatable {
+    static let key = "lastPlayed"
+
+    var player: PlayerKind
+    var title: String
+    var artist: String
+
+    static func load() -> LastPlayed? {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(LastPlayed.self, from: $0) }
+    }
+}
+
 enum Display: Equatable {
     case idle
     case needsPermission(PlayerKind)
@@ -38,6 +50,10 @@ final class NowPlaying {
     private(set) var artwork: NSImage?
     private(set) var tint: Color = .white
     private(set) var coverChange: CoverChange?
+    private(set) var lastPlayed = LastPlayed.load() {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(lastPlayed), forKey: LastPlayed.key) }
+    }
+    let installed = PlayerKind.allCases.filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleID) != nil }
 
     private let bridge = ScriptBridge()
     private var snapshots: [PlayerKind: Snapshot] = [:]
@@ -105,6 +121,18 @@ final class NowPlaying {
         }
     }
 
+    func resume(_ player: PlayerKind) {
+        Logger(subsystem: "app.starling.mac", category: "player").notice("resume \(player.appName, privacy: .public)")
+        Task {
+            do {
+                try await bridge.launchAndPlay(player)
+            } catch ScriptError.notAuthorized {
+                denied.insert(player)
+                publish()
+            } catch {}
+        }
+    }
+
     private func trackID(_ raw: RawPlayerInfo) -> String {
         Track(title: raw.title, artist: raw.artist, album: raw.album, duration: 0, artwork: nil).id
     }
@@ -112,6 +140,8 @@ final class NowPlaying {
     private func publish() {
         if let active = activeSnapshot(Array(snapshots.values)) {
             display = .playing(active)
+            let last = LastPlayed(player: active.player, title: active.track.title, artist: active.track.artist)
+            if last != lastPlayed { lastPlayed = last }
             if active.track.id != artworkTrackID {
                 artworkTrackID = active.track.id
                 loadArtwork(active.track)
