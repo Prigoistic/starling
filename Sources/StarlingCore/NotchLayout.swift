@@ -24,7 +24,7 @@ public struct NotchLayout: Equatable, Sendable {
     }
 
     public var wingWidth: CGFloat { notchHeight + 14 }
-    public static let idleWingWidth: CGFloat = 28
+    public static let idleWingWidth: CGFloat = 40
 
     public var idleSize: CGSize {
         CGSize(width: notchWidth + 2 * Self.idleWingWidth, height: notchHeight)

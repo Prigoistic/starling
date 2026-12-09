@@ -26,8 +26,9 @@ struct NotchView: View {
                 .fill(.black)
                 .overlay {
                     if expanded, model.display == .idle, ambient.policy.idleLife {
-                        IdleLife(rows: Int(size.height / 4) + 1, columns: Int((size.width + 2 * flare) / 4) + 1, tint: .white.opacity(0.2))
+                        IdleLife(rows: Int(size.height / 4) + 1, columns: Int((size.width + 2 * flare) / 4) + 1, tint: .white.opacity(0.13), dim: .white.opacity(0.03))
                             .frame(width: size.width + 2 * flare, height: size.height, alignment: .topLeading)
+                            .bloom()
                             .clipShape(NotchShape(topRadius: flare, bottomRadius: 26))
                             .transition(.opacity)
                     } else if expanded {
@@ -45,13 +46,8 @@ struct NotchView: View {
                 } else if model.display != .idle {
                     compactContent(layout)
                 } else if ambient.policy.idleLife {
-                    HStack(spacing: 0) {
-                        IdleLife(rows: 5, columns: 4, tint: .white.opacity(0.6)).frame(width: NotchLayout.idleWingWidth)
-                        Spacer(minLength: 0)
-                        IdleLife(rows: 5, columns: 4, tint: .white.opacity(0.6)).frame(width: NotchLayout.idleWingWidth)
-                    }
-                    .frame(height: layout.notchHeight)
-                    .transition(.opacity)
+                    RunnerView(width: layout.idleSize.width, height: layout.notchHeight)
+                        .transition(.opacity)
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .top)
