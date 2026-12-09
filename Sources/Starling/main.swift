@@ -1,0 +1,46 @@
+import AppKit
+import ServiceManagement
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let model = NowPlaying()
+    private lazy var notch = NotchController(model: model)
+    private var statusItem: NSStatusItem?
+    private let loginItem = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        model.start()
+        notch.start()
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "bird.fill", accessibilityDescription: "Starling")
+        let menu = NSMenu()
+        loginItem.target = self
+        menu.addItem(loginItem)
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Quit Starling", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        item.menu = menu
+        statusItem = item
+        syncLoginItem()
+    }
+
+    @objc private func toggleLogin() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled { try service.unregister() } else { try service.register() }
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+        syncLoginItem()
+    }
+
+    private func syncLoginItem() {
+        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
+}
+
+let app = NSApplication.shared
+let delegate = MainActor.assumeIsolated { AppDelegate() }
+app.delegate = delegate
+app.setActivationPolicy(.accessory)
+app.run()

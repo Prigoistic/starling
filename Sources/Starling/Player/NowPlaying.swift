@@ -1,0 +1,115 @@
+import AppKit
+import Observation
+import StarlingCore
+import SwiftUI
+
+enum Display: Equatable {
+    case idle
+    case needsPermission(PlayerKind)
+    case playing(Snapshot)
+}
+
+@MainActor
+@Observable
+final class NowPlaying {
+    private(set) var display: Display = .idle
+    private(set) var artwork: NSImage?
+    private(set) var tint: Color = .white
+
+    private let bridge = ScriptBridge()
+    private var snapshots: [PlayerKind: Snapshot] = [:]
+    private var denied: Set<PlayerKind> = []
+    private var artworkTrackID: String?
+    private var observers: [NSObjectProtocol] = []
+
+    var snapshot: Snapshot? {
+        if case .playing(let s) = display { return s }
+        return nil
+    }
+
+    func start() {
+        let distributed = DistributedNotificationCenter.default()
+        for player in PlayerKind.allCases {
+            observers.append(distributed.addObserver(forName: .init(player.changeNotification), object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in await self?.refresh(player) }
+            })
+        }
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            observers.append(workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                guard let player = PlayerKind.allCases.first(where: { $0.bundleID == app?.bundleIdentifier }) else { return }
+                Task { @MainActor in await self?.refresh(player) }
+            })
+        }
+        Task { await refreshAll() }
+    }
+
+    func refreshAll() async {
+        for player in PlayerKind.allCases { await refresh(player) }
+    }
+
+    func refresh(_ player: PlayerKind) async {
+        do {
+            var raw = try await bridge.info(player, includeArtwork: false)
+            if player == .music, let r = raw, trackID(r) != artworkTrackID {
+                raw = try await bridge.info(player, includeArtwork: true)
+            }
+            denied.remove(player)
+            snapshots[player] = raw.flatMap { Snapshot(raw: $0, player: player, at: .now) }
+        } catch ScriptError.notAuthorized {
+            denied.insert(player)
+            snapshots[player] = nil
+        } catch {
+            snapshots[player] = nil
+        }
+        publish()
+    }
+
+    func perform(_ command: PlayerCommand) {
+        guard let current = snapshot else { return }
+        if case .playPause = command {
+            var optimistic = current
+            optimistic.position = current.position(at: .now)
+            optimistic.capturedAt = .now
+            optimistic.state = current.state == .playing ? .paused : .playing
+            snapshots[current.player] = optimistic
+            publish()
+        }
+        Task {
+            try? await bridge.send(command, to: current.player)
+            await refresh(current.player)
+        }
+    }
+
+    private func trackID(_ raw: RawPlayerInfo) -> String {
+        Track(title: raw.title, artist: raw.artist, album: raw.album, duration: 0, artwork: nil).id
+    }
+
+    private func publish() {
+        if let active = activeSnapshot(Array(snapshots.values)) {
+            display = .playing(active)
+            if active.track.id != artworkTrackID {
+                artworkTrackID = active.track.id
+                loadArtwork(active.track)
+            }
+        } else if let player = denied.sorted(by: { $0.rawValue < $1.rawValue }).first {
+            display = .needsPermission(player)
+        } else {
+            display = .idle
+        }
+    }
+
+    private func loadArtwork(_ track: Track) {
+        Task {
+            let image: NSImage? = switch track.artwork {
+            case .data(let data): NSImage(data: data)
+            case .url(let url): try? await NSImage(data: URLSession.shared.data(from: url).0)
+            case nil: nil
+            }
+            guard artworkTrackID == track.id else { return }
+            artwork = image
+            tint = image.map { Color(nsColor: $0.accentColor) } ?? .white
+        }
+    }
+}
