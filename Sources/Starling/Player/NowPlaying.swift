@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import os
 import StarlingCore
 import SwiftUI
 
@@ -15,12 +16,25 @@ enum Display: Equatable {
     case idle
     case needsPermission(PlayerKind)
     case playing(Snapshot)
+
+    var kind: String {
+        switch self {
+        case .idle: "idle"
+        case .needsPermission(let p): "needsPermission \(p.appName)"
+        case .playing(let s): s.state == .playing ? "playing" : "paused"
+        }
+    }
 }
 
 @MainActor
 @Observable
 final class NowPlaying {
-    private(set) var display: Display = .idle
+    private(set) var display: Display = .idle {
+        didSet {
+            guard display.kind != oldValue.kind else { return }
+            Logger(subsystem: "app.starling.mac", category: "player").notice("display \(self.display.kind, privacy: .public)")
+        }
+    }
     private(set) var artwork: NSImage?
     private(set) var tint: Color = .white
     private(set) var coverChange: CoverChange?

@@ -41,9 +41,9 @@ struct NotchView: View {
                     compactContent(layout)
                 } else if ambient.policy.idleLife {
                     HStack(spacing: 0) {
-                        IdleLife().frame(width: NotchLayout.idleWingWidth)
+                        IdleLife(rows: 5, columns: 4, tint: .white.opacity(0.6)).frame(width: NotchLayout.idleWingWidth)
                         Spacer(minLength: 0)
-                        IdleLife().frame(width: NotchLayout.idleWingWidth)
+                        IdleLife(rows: 5, columns: 4, tint: .white.opacity(0.6)).frame(width: NotchLayout.idleWingWidth)
                     }
                     .frame(height: layout.notchHeight)
                     .transition(.opacity)
@@ -80,8 +80,16 @@ struct NotchView: View {
             }
             .frame(width: layout.wingWidth)
             Spacer(minLength: 0)
-            Equalizer(isPlaying: model.snapshot?.state == .playing, tint: model.tint)
-                .frame(width: layout.wingWidth)
+            Group {
+                if model.snapshot?.state == .paused, ambient.policy.idleLife {
+                    IdleLife(rows: 5, columns: 4, tint: model.tint.opacity(0.7))
+                } else {
+                    Equalizer(isPlaying: model.snapshot?.state == .playing, tint: model.tint)
+                }
+            }
+            .frame(width: layout.wingWidth)
+            .transition(.opacity)
+            .animation(.easeInOut(duration: 0.4), value: model.snapshot?.state)
         }
         .frame(height: layout.notchHeight)
     }
