@@ -1,0 +1,82 @@
+import Foundation
+import Testing
+@testable import StarlingCore
+
+private let t0 = Date(timeIntervalSince1970: 1_000)
+
+private func snap(_ player: PlayerKind, _ state: PlaybackState, at offset: TimeInterval) -> Snapshot {
+    Snapshot(
+        player: player,
+        state: state,
+        track: Track(title: "t", artist: "a", album: "b", duration: 200, artwork: nil),
+        position: 10,
+        capturedAt: t0.addingTimeInterval(offset)
+    )
+}
+
+@Test func spotifyDurationIsMilliseconds() throws {
+    let raw = RawPlayerInfo(state: "playing", title: "Song", artist: "A", album: "B", duration: 215_000, position: 12.5, artworkURL: "https://i.scdn.co/image/x")
+    let s = try #require(Snapshot(raw: raw, player: .spotify, at: t0))
+    #expect(s.track.duration == 215)
+    #expect(s.track.artwork == .url(URL(string: "https://i.scdn.co/image/x")!))
+}
+
+@Test func musicDurationIsSeconds() throws {
+    let raw = RawPlayerInfo(state: "paused", title: "Song", artist: "A", album: "B", duration: 215, position: 3, artworkData: Data([1, 2]))
+    let s = try #require(Snapshot(raw: raw, player: .music, at: t0))
+    #expect(s.track.duration == 215)
+    #expect(s.state == .paused)
+    #expect(s.track.artwork == .data(Data([1, 2])))
+}
+
+@Test(arguments: ["stopped", "garbage"])
+func unusableStatesProduceNoSnapshot(state: String) {
+    let raw = RawPlayerInfo(state: state, title: "Song", artist: "A", album: "B", duration: 1, position: 0)
+    #expect(Snapshot(raw: raw, player: .music, at: t0) == nil)
+}
+
+@Test func emptyTitleProducesNoSnapshot() {
+    let raw = RawPlayerInfo(state: "playing", title: "", artist: "", album: "", duration: 0, position: 0)
+    #expect(Snapshot(raw: raw, player: .spotify, at: t0) == nil)
+}
+
+@Test func playingBeatsMoreRecentPaused() {
+    let playing = snap(.spotify, .playing, at: 0)
+    let paused = snap(.music, .paused, at: 50)
+    #expect(activeSnapshot([paused, playing]) == playing)
+}
+
+@Test func mostRecentWinsAmongEqualStates() {
+    let old = snap(.spotify, .paused, at: 0)
+    let new = snap(.music, .paused, at: 5)
+    #expect(activeSnapshot([new, old]) == new)
+    #expect(activeSnapshot([]) == nil)
+}
+
+@Test func positionAdvancesOnlyWhilePlaying() {
+    #expect(snap(.spotify, .playing, at: 0).position(at: t0.addingTimeInterval(5)) == 15)
+    #expect(snap(.spotify, .paused, at: 0).position(at: t0.addingTimeInterval(5)) == 10)
+    #expect(snap(.spotify, .playing, at: 0).position(at: t0.addingTimeInterval(500)) == 200)
+}
+
+@Test func hardwareNotchMeasuredFromAuxiliaryAreas() {
+    let l = NotchLayout(screenWidth: 1512, leftAuxWidth: 662, rightAuxWidth: 662, safeTop: 32, menuBarHeight: 37)
+    #expect(l.hasHardwareNotch)
+    #expect(l.notchWidth == 188)
+    #expect(l.compactSize == CGSize(width: 188 + 2 * 46, height: 32))
+}
+
+@Test func noNotchFallsBackToPill() {
+    let l = NotchLayout(screenWidth: 1920, leftAuxWidth: nil, rightAuxWidth: nil, safeTop: 0, menuBarHeight: 24)
+    #expect(!l.hasHardwareNotch)
+    #expect(l.notchWidth == NotchLayout.fallbackSize.width)
+    #expect(l.notchHeight == 32)
+}
+
+@Test func framesHugTopCentre() {
+    let l = NotchLayout(notchWidth: 200, notchHeight: 32, hasHardwareNotch: true)
+    let f = l.frame(for: l.expandedSize, screenFrame: CGRect(x: 0, y: 0, width: 1000, height: 800))
+    #expect(f.maxY == 800)
+    #expect(f.midX == 500)
+    #expect(f.width == NotchLayout.expandedWidth)
+}
