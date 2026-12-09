@@ -80,3 +80,37 @@ func unusableStatesProduceNoSnapshot(state: String) {
     #expect(f.midX == 500)
     #expect(f.width == NotchLayout.expandedWidth)
 }
+
+private func density(_ g: CellGrid, columns: Range<Int>) -> Double {
+    var alive = 0
+    for r in 0..<g.rows { for c in columns where g[r, c] { alive += 1 } }
+    return Double(alive) / Double(g.rows * columns.count)
+}
+
+@Test func automatonIsDenseBehindPlayheadAndSparseAhead() {
+    var g = CellGrid(rows: 4, columns: 72)
+    var rng = SplitMix64(seed: 7)
+    for _ in 0..<40 { g.step(progress: 0.5, using: &rng) }
+    #expect(density(g, columns: 0..<36) > 0.3)
+    #expect(density(g, columns: 37..<72) < 0.1)
+}
+
+@Test func automatonClearsAheadAfterSeekingBack() {
+    var g = CellGrid(rows: 4, columns: 72)
+    var rng = SplitMix64(seed: 3)
+    for _ in 0..<40 { g.step(progress: 1, using: &rng) }
+    for _ in 0..<20 { g.step(progress: 0.1, using: &rng) }
+    #expect(density(g, columns: 20..<72) < 0.1)
+}
+
+@Test func automatonIsDeterministicForASeed() {
+    var a = CellGrid(rows: 4, columns: 30), b = a
+    var ra = SplitMix64(seed: 9), rb = SplitMix64(seed: 9)
+    for _ in 0..<10 { a.step(progress: 0.4, using: &ra); b.step(progress: 0.4, using: &rb) }
+    #expect(a == b)
+}
+
+@Test(arguments: [(-0.5, 0), (0.0, 0), (0.5, 36), (1.0, 71), (2.0, 71)])
+func playheadClampsToGrid(progress: Double, column: Int) {
+    #expect(CellGrid(rows: 4, columns: 72).playheadColumn(progress: progress) == column)
+}
