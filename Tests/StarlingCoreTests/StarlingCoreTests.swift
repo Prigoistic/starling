@@ -198,3 +198,34 @@ func playheadClampsToGrid(progress: Double, column: Int) {
     let top = busiestProcesses(previous: before, current: after, elapsedNanos: 1000, limit: 3)
     #expect(top == [ProcessLoad(pid: 2, name: "b", percent: 30), ProcessLoad(pid: 1, name: "a", percent: 10)])
 }
+
+private func agent(_ id: String, _ state: AgentSession.State) -> AgentSession {
+    AgentSession(id: id, source: "claude", title: id, project: nil, state: state, startedAt: nil, lastActivityAt: nil, revealURL: nil)
+}
+
+@Test func feedDecodesRaphaelJSONAndIgnoresUnknownFields() throws {
+    let json = #"{"schemaVersion":1,"publishedAt":"2026-12-09T18:57:09Z","publisherPID":34934,"extra":true,"sessions":[{"source":"claude","id":"claude|log:/a.jsonl","title":"Fix notch","state":"working","lastActivityAt":"2026-12-09T18:57:08Z"}]}"#
+    let feed = try AgentFeed.decode(Data(json.utf8))
+    #expect(feed.publisherPID == 34934)
+    #expect(feed.sessions == [AgentSession(id: "claude|log:/a.jsonl", source: "claude", title: "Fix notch", project: nil, state: .working, startedAt: nil, lastActivityAt: Date(timeIntervalSince1970: 1796842628), revealURL: nil)])
+}
+
+@Test func endedSessionsLingerAsDoneThenDisappear() {
+    let t0 = Date(timeIntervalSince1970: 0)
+    var roster = AgentRoster.merge([], with: [agent("a", .working), agent("b", .waiting)], at: t0)
+    roster = AgentRoster.merge(roster, with: [agent("b", .working)], at: t0.addingTimeInterval(1))
+    #expect(roster.map(\.status) == [.live(.working), .done(at: t0.addingTimeInterval(1))])
+    roster = AgentRoster.merge(roster, with: [agent("b", .working)], at: t0.addingTimeInterval(3))
+    #expect(roster.count == 2)
+    #expect(AgentRoster.pruned(roster, at: t0.addingTimeInterval(5.1)).map(\.id) == ["b"])
+}
+
+@Test func collapsedPageAlternatesButWaitingAgentsWin() {
+    let working = AgentRoster.merge([], with: [agent("a", .working)], at: .now)
+    let waiting = AgentRoster.merge([], with: [agent("a", .waiting)], at: .now)
+    let a = Date(timeIntervalSinceReferenceDate: 0), b = Date(timeIntervalSinceReferenceDate: NotchPage.rotation)
+    #expect(NotchPage.collapsed(hasMusic: true, agents: [], at: a) == .primary)
+    #expect(NotchPage.collapsed(hasMusic: false, agents: working, at: a) == .agents)
+    #expect([a, b].map { NotchPage.collapsed(hasMusic: true, agents: working, at: $0) } == [.primary, .agents])
+    #expect([a, b].map { NotchPage.collapsed(hasMusic: true, agents: waiting, at: $0) } == [.agents, .agents])
+}
