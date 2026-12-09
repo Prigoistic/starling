@@ -89,9 +89,8 @@ struct NotchView: View {
     }
 
     private func player(_ snapshot: Snapshot) -> some View {
-        HStack(alignment: .center, spacing: 16) {
+        HStack(alignment: .center, spacing: 22) {
             cover(size: 84, corner: 14)
-                .shadow(color: model.tint.opacity(0.45), radius: 14)
             VStack(alignment: .leading, spacing: 4) {
                 Marquee(text: snapshot.track.title, font: .system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
