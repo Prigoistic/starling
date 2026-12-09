@@ -5,7 +5,8 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = NowPlaying()
     private let ambient = Ambient()
-    private lazy var notch = NotchController(model: model, ambient: ambient)
+    private let agents = Agents()
+    private lazy var notch = NotchController(model: model, ambient: ambient, agents: agents)
     private var statusItem: NSStatusItem?
     private let loginItem = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private let ambientItem = NSMenuItem(title: "Ambient Effects", action: #selector(toggleAmbient), keyEquivalent: "")
@@ -13,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.start()
         ambient.start()
+        agents.start()
         notch.start()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)

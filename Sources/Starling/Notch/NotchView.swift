@@ -7,6 +7,7 @@ struct NotchView: View {
     let ui: NotchUI
 
     @Environment(Ambient.self) private var ambient
+    @Environment(Agents.self) private var agents
     @Namespace private var space
 
     private let flare: CGFloat = 8
@@ -15,17 +16,22 @@ struct NotchView: View {
     var body: some View {
         let layout = ui.layout
         let expanded = ui.isExpanded
-        let size = targetSize(layout, expanded: expanded)
+        let agentPage = (expanded ? ui.expandedPage : ui.collapsedPage) == .agents && !agents.roster.isEmpty
+        let size = targetSize(layout, expanded: expanded, agentPage: agentPage)
 
         ZStack(alignment: .top) {
-            if !expanded, let snapshot = model.snapshot, ambient.policy.spill {
+            if !expanded, !agentPage, let snapshot = model.snapshot, ambient.policy.spill {
                 SporeLayer(spawning: snapshot.state == .playing, tint: model.tint, innerWidth: size.width, height: layout.notchHeight)
                     .transition(.opacity)
             }
             NotchShape(topRadius: flare, bottomRadius: expanded ? 26 : 12)
                 .fill(.black)
                 .overlay {
-                    if expanded, model.display == .idle, ambient.policy.idleLife {
+                    if expanded, agentPage {
+                        LinearGradient(colors: [Thinking.orange.opacity(0.22), .clear], startPoint: .bottom, endPoint: .top)
+                            .clipShape(NotchShape(topRadius: flare, bottomRadius: 26))
+                            .transition(.opacity)
+                    } else if expanded, model.display == .idle, ambient.policy.idleLife {
                         IdleLife(rows: Int(size.height / 4) + 1, columns: Int((size.width + 2 * flare) / 4) + 1, tint: .white.opacity(0.13), dim: .white.opacity(0.03))
                             .frame(width: size.width + 2 * flare, height: size.height, alignment: .topLeading)
                             .bloom()
@@ -42,9 +48,28 @@ struct NotchView: View {
 
             Group {
                 if expanded {
-                    expandedContent(layout)
+                    Group {
+                        if agentPage {
+                            VStack(spacing: 0) {
+                                Color.clear.frame(height: layout.notchHeight)
+                                AgentsPanel(agents: agents).padding(.bottom, 12)
+                            }
+                            .padding(.horizontal, 30)
+                            .transition(.push(from: .trailing))
+                        } else {
+                            expandedContent(layout)
+                                .transition(.push(from: .leading))
+                        }
+                    }
+                    .overlay(alignment: .trailing) {
+                        if !agents.roster.isEmpty { pageArrow(layout) }
+                    }
+                } else if agentPage {
+                    AgentCompact(agents: agents, wingWidth: NotchLayout.agentWingWidth, height: layout.notchHeight)
+                        .transition(.blurReplace)
                 } else if model.display != .idle {
                     compactContent(layout)
+                        .transition(.blurReplace)
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .top)
@@ -53,14 +78,31 @@ struct NotchView: View {
         .opacity(size == .zero ? 0 : 1)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(spring, value: expanded)
+        .animation(spring, value: agentPage)
         .animation(spring, value: model.display == .idle)
         .animation(spring, value: ambient.policy)
         .animation(.easeInOut(duration: 0.6), value: model.tint)
         .environment(\.colorScheme, .dark)
     }
 
-    private func targetSize(_ layout: NotchLayout, expanded: Bool) -> CGSize {
+    private func pageArrow(_ layout: NotchLayout) -> some View {
+        Button {
+            ui.expandedPage = ui.expandedPage == .agents ? .primary : .agents
+        } label: {
+            Image(systemName: ui.expandedPage == .agents ? "chevron.left" : "chevron.right")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.white.opacity(0.7))
+                .frame(width: 22, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, layout.notchHeight)
+        .padding(.trailing, 4)
+    }
+
+    private func targetSize(_ layout: NotchLayout, expanded: Bool, agentPage: Bool) -> CGSize {
         if expanded { return layout.expandedSize }
+        if agentPage { return layout.agentCompactSize }
         if model.display != .idle { return layout.compactSize }
         return layout.hasHardwareNotch ? CGSize(width: layout.notchWidth, height: layout.notchHeight) : .zero
     }

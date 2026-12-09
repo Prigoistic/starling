@@ -36,7 +36,15 @@ public struct TrackedAgent: Equatable, Sendable, Identifiable {
 
     public var session: AgentSession
     public var status: Status
+    public var since: Date
     public var id: String { session.id }
+
+    public static let attentionWindow: TimeInterval = 60
+
+    public func needsAttention(at now: Date) -> Bool {
+        guard status == .live(.waiting) || status == .live(.stuck) else { return false }
+        return now.timeIntervalSince(since) < Self.attentionWindow
+    }
 }
 
 public enum AgentRoster {
@@ -44,12 +52,18 @@ public enum AgentRoster {
 
     public static func merge(_ previous: [TrackedAgent], with live: [AgentSession], at now: Date) -> [TrackedAgent] {
         let liveIDs = Set(live.map(\.id))
+        let before = Dictionary(previous.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let ended = previous.compactMap { agent -> TrackedAgent? in
             guard !liveIDs.contains(agent.id) else { return nil }
             if case .done = agent.status { return agent }
-            return TrackedAgent(session: agent.session, status: .done(at: now))
+            return TrackedAgent(session: agent.session, status: .done(at: now), since: now)
         }
-        return live.map { TrackedAgent(session: $0, status: .live($0.state)) } + pruned(ended, at: now)
+        let current = live.map { session -> TrackedAgent in
+            let status = TrackedAgent.Status.live(session.state)
+            let since = before[session.id].flatMap { $0.status == status ? $0.since : nil }
+            return TrackedAgent(session: session, status: status, since: since ?? (before[session.id] == nil && session.state != .working ? .distantPast : now))
+        }
+        return current + pruned(ended, at: now)
     }
 
     public static func pruned(_ agents: [TrackedAgent], at now: Date) -> [TrackedAgent] {
@@ -68,7 +82,7 @@ public enum NotchPage: Equatable, Sendable {
     public static func collapsed(hasMusic: Bool, agents: [TrackedAgent], at now: Date) -> NotchPage {
         guard !agents.isEmpty else { return .primary }
         guard hasMusic else { return .agents }
-        if agents.contains(where: { $0.status == .live(.waiting) || $0.status == .live(.stuck) }) { return .agents }
+        if agents.contains(where: { $0.needsAttention(at: now) }) { return .agents }
         return Int(now.timeIntervalSinceReferenceDate / rotation) % 2 == 0 ? .primary : .agents
     }
 }

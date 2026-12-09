@@ -30,6 +30,12 @@ public struct NotchLayout: Equatable, Sendable {
         CGSize(width: notchWidth + 2 * Self.idleWingWidth, height: notchHeight)
     }
 
+    public static let agentWingWidth: CGFloat = 84
+
+    public var agentCompactSize: CGSize {
+        CGSize(width: notchWidth + 2 * Self.agentWingWidth, height: notchHeight)
+    }
+
     public var compactSize: CGSize {
         CGSize(width: notchWidth + 2 * wingWidth, height: notchHeight)
     }

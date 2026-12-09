@@ -8,6 +8,13 @@ import SwiftUI
 final class NotchUI {
     var layout = NotchLayout(notchWidth: 190, notchHeight: 32, hasHardwareNotch: false)
     var isExpanded = false
+    var collapsedPage = NotchPage.primary
+    var expandedPage = NotchPage.primary
+
+    func collapsedZone(idle: Bool) -> CGSize {
+        if collapsedPage == .agents { return layout.agentCompactSize }
+        return idle ? layout.idleSize : layout.compactSize
+    }
 }
 
 private final class NotchPanel: NSPanel {
@@ -18,13 +25,16 @@ private final class NotchPanel: NSPanel {
 @MainActor
 final class NotchController {
     private let model: NowPlaying
+    private let agents: Agents
     private let ui = NotchUI()
+    private var rotationTask: Task<Void, Never>?
     private let panel: NotchPanel
     private var screenFrame: CGRect = .zero
     private var monitors: [Any] = []
 
-    init(model: NowPlaying, ambient: Ambient) {
+    init(model: NowPlaying, ambient: Ambient, agents: Agents) {
         self.model = model
+        self.agents = agents
         panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
@@ -34,7 +44,7 @@ final class NotchController {
         panel.ignoresMouseEvents = true
         panel.acceptsMouseMovedEvents = true
         panel.isMovable = false
-        panel.contentView = NSHostingView(rootView: NotchView(model: model, ui: ui).environment(ambient))
+        panel.contentView = NSHostingView(rootView: NotchView(model: model, ui: ui).environment(ambient).environment(agents))
     }
 
     func start() {
@@ -48,6 +58,31 @@ final class NotchController {
         }
         monitors.append(NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved, handler: handler) as Any)
         monitors.append(NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { handler($0); return $0 } as Any)
+        trackPages()
+    }
+
+    private func trackPages() {
+        withObservationTracking {
+            updateCollapsedPage()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.trackPages() }
+        }
+    }
+
+    private func updateCollapsedPage() {
+        let now = Date.now
+        let hasMusic = model.snapshot != nil
+        _ = agents.now
+        let page = NotchPage.collapsed(hasMusic: hasMusic, agents: agents.roster, at: now)
+        if ui.collapsedPage != page { ui.collapsedPage = page }
+        rotationTask?.cancel()
+        guard hasMusic, !agents.roster.isEmpty else { return }
+        let next = (now.timeIntervalSinceReferenceDate / NotchPage.rotation).rounded(.down) * NotchPage.rotation + NotchPage.rotation
+        rotationTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(next - Date.now.timeIntervalSinceReferenceDate + 0.05))
+            guard !Task.isCancelled else { return }
+            self?.updateCollapsedPage()
+        }
     }
 
     private func place() {
@@ -66,10 +101,10 @@ final class NotchController {
     }
 
     private func trackHover() {
-        let collapsed = model.display == .idle ? ui.layout.idleSize : ui.layout.compactSize
-        let zone = ui.isExpanded ? ui.layout.expandedSize : collapsed
+        let zone = ui.isExpanded ? ui.layout.expandedSize : ui.collapsedZone(idle: model.display == .idle)
         let inside = ui.layout.frame(for: zone, screenFrame: screenFrame).insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
         guard inside != ui.isExpanded else { return }
+        if inside { ui.expandedPage = agents.roster.isEmpty ? .primary : ui.collapsedPage }
         ui.isExpanded = inside
         panel.ignoresMouseEvents = !inside
         if inside { Task { await model.refreshAll() } }

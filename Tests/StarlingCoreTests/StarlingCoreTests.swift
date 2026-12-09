@@ -220,12 +220,15 @@ private func agent(_ id: String, _ state: AgentSession.State) -> AgentSession {
     #expect(AgentRoster.pruned(roster, at: t0.addingTimeInterval(5.1)).map(\.id) == ["b"])
 }
 
-@Test func collapsedPageAlternatesButWaitingAgentsWin() {
-    let working = AgentRoster.merge([], with: [agent("a", .working)], at: .now)
-    let waiting = AgentRoster.merge([], with: [agent("a", .waiting)], at: .now)
+@Test func collapsedPageAlternatesButJustFinishedAgentsWin() {
     let a = Date(timeIntervalSinceReferenceDate: 0), b = Date(timeIntervalSinceReferenceDate: NotchPage.rotation)
+    let working = AgentRoster.merge([], with: [agent("a", .working)], at: a)
+    let justFinished = AgentRoster.merge(working, with: [agent("a", .waiting)], at: a)
+    let longIdle = AgentRoster.merge([], with: [agent("a", .waiting)], at: a)
     #expect(NotchPage.collapsed(hasMusic: true, agents: [], at: a) == .primary)
     #expect(NotchPage.collapsed(hasMusic: false, agents: working, at: a) == .agents)
     #expect([a, b].map { NotchPage.collapsed(hasMusic: true, agents: working, at: $0) } == [.primary, .agents])
-    #expect([a, b].map { NotchPage.collapsed(hasMusic: true, agents: waiting, at: $0) } == [.agents, .agents])
+    #expect([a, b].map { NotchPage.collapsed(hasMusic: true, agents: justFinished, at: $0) } == [.agents, .agents])
+    #expect([a, b].map { NotchPage.collapsed(hasMusic: true, agents: longIdle, at: $0) } == [.primary, .agents])
+    #expect(!justFinished[0].needsAttention(at: a.addingTimeInterval(TrackedAgent.attentionWindow)))
 }
