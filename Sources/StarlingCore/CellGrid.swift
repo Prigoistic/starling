@@ -12,10 +12,16 @@ public struct SplitMix64: RandomNumberGenerator, Sendable {
     }
 }
 
+public struct Ripple: Equatable, Sendable {
+    public var origin: Int
+    public var radius: Int
+}
+
 public struct CellGrid: Equatable, Sendable {
     public let rows: Int
     public let columns: Int
     public private(set) var cells: [Bool]
+    public private(set) var ripple: Ripple?
 
     public static let playedBirth = 0.14
     public static let unplayedBirth = 0.004
@@ -35,6 +41,10 @@ public struct CellGrid: Equatable, Sendable {
         min(columns - 1, max(0, Int((progress * Double(columns)).rounded(.down))))
     }
 
+    public mutating func startRipple(at column: Int) {
+        ripple = Ripple(origin: column, radius: 0)
+    }
+
     public mutating func step<R: RandomNumberGenerator>(progress: Double, using rng: inout R) {
         let head = playheadColumn(progress: progress)
         var next = cells
@@ -51,6 +61,13 @@ public struct CellGrid: Equatable, Sendable {
                 }
                 next[r * columns + c] = live
             }
+        }
+        if var ripple {
+            for c in 0..<columns where abs(c - ripple.origin) == ripple.radius || abs(c - ripple.origin) == ripple.radius - 1 {
+                for r in 0..<rows { next[r * columns + c] = true }
+            }
+            ripple.radius += 1
+            self.ripple = ripple.radius > columns ? nil : ripple
         }
         cells = next
     }

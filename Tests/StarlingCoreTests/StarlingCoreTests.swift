@@ -126,3 +126,17 @@ func playheadClampsToGrid(progress: Double, column: Int) {
         #expect(!off.spill && !off.dissolve && !off.ripple && !off.idleLife)
     }
 }
+
+@Test func rippleTravelsOutwardFromOriginThenEnds() {
+    var g = CellGrid(rows: 4, columns: 20)
+    var rng = SplitMix64(seed: 1)
+    g.startRipple(at: 10)
+    g.step(progress: 0, using: &rng)
+    #expect((0..<4).allSatisfy { g[$0, 10] })
+    g.step(progress: 0, using: &rng)
+    #expect((0..<4).allSatisfy { g[$0, 9] && g[$0, 11] })
+    g.step(progress: 0, using: &rng)
+    #expect((0..<4).allSatisfy { g[$0, 8] && g[$0, 12] })
+    for _ in 0..<20 { g.step(progress: 0, using: &rng) }
+    #expect(g.ripple == nil)
+}

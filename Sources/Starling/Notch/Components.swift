@@ -97,6 +97,7 @@ struct Scrubber: View {
     var tint: Color
     var onSeek: (TimeInterval) -> Void
 
+    @Environment(Ambient.self) private var ambient
     @State private var dragFraction: Double?
     @State private var grid = CellGrid(rows: rows, columns: 0)
     @State private var rng = SplitMix64(seed: .random(in: 0...UInt64.max))
@@ -126,6 +127,12 @@ struct Scrubber: View {
                         })
                     .onAppear { resize(to: g.size.width) }
                     .onChange(of: g.size.width) { resize(to: $1) }
+                    .onChange(of: snapshot.state) { _, state in
+                        guard state == .playing, ambient.policy.ripple else { return }
+                        grid.startRipple(at: grid.playheadColumn(progress: fraction))
+                    }
+                    .opacity(snapshot.state == .playing ? 1 : 0.5)
+                    .animation(.easeOut(duration: 0.3), value: snapshot.state)
             }
             .frame(height: CGFloat(Self.rows) * (Self.cell + Self.gap) - Self.gap)
             HStack {
