@@ -161,3 +161,17 @@ func playheadClampsToGrid(progress: Double, column: Int) {
     #expect(fresh.opacity == 1)
     #expect(old.opacity < 0.2)
 }
+
+@Test func idleLifeNeverStaysDeadOrFrozen() {
+    var rng = SplitMix64(seed: 5)
+    var life = LifeGrid(rows: 4, columns: 3, using: &rng)
+    var frozenRun = 0
+    var last = life.cells
+    for _ in 0..<500 {
+        life.step(using: &rng)
+        #expect(life.cells.contains(true))
+        frozenRun = life.cells == last ? frozenRun + 1 : 0
+        #expect(frozenRun <= LifeGrid.patience)
+        last = life.cells
+    }
+}

@@ -39,6 +39,14 @@ struct NotchView: View {
                     expandedContent(layout)
                 } else if model.display != .idle {
                     compactContent(layout)
+                } else if ambient.policy.idleLife {
+                    HStack(spacing: 0) {
+                        IdleLife().frame(width: NotchLayout.idleWingWidth)
+                        Spacer(minLength: 0)
+                        IdleLife().frame(width: NotchLayout.idleWingWidth)
+                    }
+                    .frame(height: layout.notchHeight)
+                    .transition(.opacity)
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .top)
@@ -48,6 +56,7 @@ struct NotchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(spring, value: expanded)
         .animation(spring, value: model.display == .idle)
+        .animation(spring, value: ambient.policy)
         .animation(.easeInOut(duration: 0.6), value: model.tint)
         .environment(\.colorScheme, .dark)
     }
@@ -55,6 +64,7 @@ struct NotchView: View {
     private func targetSize(_ layout: NotchLayout, expanded: Bool) -> CGSize {
         if expanded { return layout.expandedSize }
         if model.display != .idle { return layout.compactSize }
+        if ambient.policy.idleLife { return layout.idleSize }
         return layout.hasHardwareNotch ? CGSize(width: layout.notchWidth, height: layout.notchHeight) : .zero
     }
 
