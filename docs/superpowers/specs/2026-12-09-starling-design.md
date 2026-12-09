@@ -28,3 +28,12 @@ Always-on now-playing display in the MacBook notch for Spotify and Apple Music.
 ## Testing
 - Unit: AppleScript output parsing, active-source selection, notch geometry math.
 - Manual on real machine: compact, hover expand, controls, seek, track change, no-notch pill.
+
+## Ambient effects (v0.2)
+All effects draw on the timeline's 4pt cell lattice (3pt cell, 1pt gap), move by hopping between cells, and tick only while visible.
+- Spill: collapsed + playing; ~every 2s a cell spawns at a wing's outer edge and hops outward 4–6 cells, fading. 8 Hz while any spore lives.
+- Dissolve: on track change the old cover breaks into a coloured cell mosaic that falls away while the new cover's cells drop in; ~0.8s at 15 Hz.
+- Ripple: on resume, a band of lit cells travels outward from the playhead through the timeline. Pausing freezes and dims the grid to ~50%.
+- Idle life: nothing playing; notch grows ~20pt wings each running a dim 3×4 Game of Life at 2 Hz, reseeded when it dies or stalls.
+- Control: menu toggle "Ambient effects" (default on, persisted). Policy: toggle off or Low Power Mode → all off; on battery → idle life off.
+- Budget: collapsed+playing < 1.5% CPU, idle life < 1%, toggle off ≈ 0%.

@@ -23,7 +23,7 @@ final class NotchController {
     private var screenFrame: CGRect = .zero
     private var monitors: [Any] = []
 
-    init(model: NowPlaying) {
+    init(model: NowPlaying, ambient: Ambient) {
         self.model = model
         panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
@@ -34,7 +34,7 @@ final class NotchController {
         panel.ignoresMouseEvents = true
         panel.acceptsMouseMovedEvents = true
         panel.isMovable = false
-        panel.contentView = NSHostingView(rootView: NotchView(model: model, ui: ui))
+        panel.contentView = NSHostingView(rootView: NotchView(model: model, ui: ui).environment(ambient))
     }
 
     func start() {

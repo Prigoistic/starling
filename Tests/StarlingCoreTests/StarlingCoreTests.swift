@@ -114,3 +114,15 @@ private func density(_ g: CellGrid, columns: Range<Int>) -> Double {
 func playheadClampsToGrid(progress: Double, column: Int) {
     #expect(CellGrid(rows: 4, columns: 72).playheadColumn(progress: progress) == column)
 }
+
+@Test func ambientPolicyFollowsToggleAndPower() {
+    let all = AmbientPolicy(enabled: true, lowPowerMode: false, onBattery: false)
+    #expect(all.spill && all.dissolve && all.ripple && all.idleLife)
+
+    let battery = AmbientPolicy(enabled: true, lowPowerMode: false, onBattery: true)
+    #expect(battery.spill && battery.dissolve && battery.ripple && !battery.idleLife)
+
+    for off in [AmbientPolicy(enabled: false, lowPowerMode: false, onBattery: false), AmbientPolicy(enabled: true, lowPowerMode: true, onBattery: false)] {
+        #expect(!off.spill && !off.dissolve && !off.ripple && !off.idleLife)
+    }
+}

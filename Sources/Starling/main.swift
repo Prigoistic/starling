@@ -4,17 +4,23 @@ import ServiceManagement
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = NowPlaying()
-    private lazy var notch = NotchController(model: model)
+    private let ambient = Ambient()
+    private lazy var notch = NotchController(model: model, ambient: ambient)
     private var statusItem: NSStatusItem?
     private let loginItem = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
+    private let ambientItem = NSMenuItem(title: "Ambient Effects", action: #selector(toggleAmbient), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.start()
+        ambient.start()
         notch.start()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "bird.fill", accessibilityDescription: "Starling")
         let menu = NSMenu()
+        ambientItem.target = self
+        ambientItem.state = ambient.enabled ? .on : .off
+        menu.addItem(ambientItem)
         loginItem.target = self
         menu.addItem(loginItem)
         menu.addItem(.separator())
@@ -22,6 +28,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.menu = menu
         statusItem = item
         syncLoginItem()
+    }
+
+    @objc private func toggleAmbient() {
+        ambient.enabled.toggle()
+        ambientItem.state = ambient.enabled ? .on : .off
     }
 
     @objc private func toggleLogin() {
