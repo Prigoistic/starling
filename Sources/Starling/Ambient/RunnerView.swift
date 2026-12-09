@@ -52,7 +52,7 @@ struct RunnerView: View {
         .frame(width: width, height: height)
         .task {
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(90))
+                try? await Task.sleep(for: .milliseconds(125))
                 runner.step(using: &rng)
             }
         }
