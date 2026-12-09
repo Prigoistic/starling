@@ -70,6 +70,14 @@ struct NotchView: View {
                 } else if model.display != .idle {
                     compactContent(layout)
                         .transition(.blurReplace)
+                } else if ambient.policy.idleLife {
+                    HStack(spacing: 0) {
+                        IdleLife(rows: 5, columns: 4, tint: .white.opacity(0.6)).frame(width: NotchLayout.idleWingWidth)
+                        Spacer(minLength: 0)
+                        IdleLife(rows: 5, columns: 4, tint: .white.opacity(0.6)).frame(width: NotchLayout.idleWingWidth)
+                    }
+                    .frame(height: layout.notchHeight)
+                    .transition(.opacity)
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .top)
@@ -104,6 +112,7 @@ struct NotchView: View {
         if expanded { return layout.expandedSize }
         if agentPage { return layout.agentCompactSize }
         if model.display != .idle { return layout.compactSize }
+        if ambient.policy.idleLife { return layout.idleSize }
         return layout.hasHardwareNotch ? CGSize(width: layout.notchWidth, height: layout.notchHeight) : .zero
     }
 

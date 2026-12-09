@@ -86,7 +86,7 @@ final class NotchController {
     }
 
     private func place() {
-        let screen = NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.screens.first
+        let screen = NSScreen.screens.first
         guard let screen else { return }
         screenFrame = screen.frame
         ui.layout = NotchLayout(
