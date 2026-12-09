@@ -186,3 +186,15 @@ func playheadClampsToGrid(progress: Double, column: Int) {
         #expect(d.incoming(i, at: Dissolve.duration) == .init(offset: 0, alpha: 1))
     }
 }
+
+@Test func cpuUsageIsBusyShareOfElapsedTicks() {
+    #expect(CPUTicks(busy: 150, total: 1200).usage(since: CPUTicks(busy: 100, total: 1000)) == 0.25)
+    #expect(CPUTicks(busy: 100, total: 1000).usage(since: CPUTicks(busy: 100, total: 1000)) == 0)
+}
+
+@Test func busiestProcessesRanksByCPUDeltaAndSkipsNewOrIdlePIDs() {
+    let before: [Int32: ProcessSample] = [1: .init(name: "a", cpuNanos: 0), 2: .init(name: "b", cpuNanos: 0), 3: .init(name: "c", cpuNanos: 5)]
+    let after: [Int32: ProcessSample] = [1: .init(name: "a", cpuNanos: 100), 2: .init(name: "b", cpuNanos: 300), 3: .init(name: "c", cpuNanos: 5), 4: .init(name: "new", cpuNanos: 900)]
+    let top = busiestProcesses(previous: before, current: after, elapsedNanos: 1000, limit: 3)
+    #expect(top == [ProcessLoad(pid: 2, name: "b", percent: 30), ProcessLoad(pid: 1, name: "a", percent: 10)])
+}

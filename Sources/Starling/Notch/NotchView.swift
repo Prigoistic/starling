@@ -25,7 +25,12 @@ struct NotchView: View {
             NotchShape(topRadius: flare, bottomRadius: expanded ? 26 : 12)
                 .fill(.black)
                 .overlay {
-                    if expanded {
+                    if expanded, model.display == .idle, ambient.policy.idleLife {
+                        IdleLife(rows: Int(size.height / 4) + 1, columns: Int((size.width + 2 * flare) / 4) + 1, tint: .white.opacity(0.2))
+                            .frame(width: size.width + 2 * flare, height: size.height, alignment: .topLeading)
+                            .clipShape(NotchShape(topRadius: flare, bottomRadius: 26))
+                            .transition(.opacity)
+                    } else if expanded {
                         LinearGradient(colors: [model.tint.opacity(0.28), .clear], startPoint: .bottom, endPoint: .top)
                             .clipShape(NotchShape(topRadius: flare, bottomRadius: 26))
                             .transition(.opacity)
