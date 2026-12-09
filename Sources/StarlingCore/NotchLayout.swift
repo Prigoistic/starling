@@ -6,8 +6,8 @@ public struct NotchLayout: Equatable, Sendable {
     public var hasHardwareNotch: Bool
 
     public static let fallbackSize = CGSize(width: 190, height: 32)
-    public static let expandedWidth: CGFloat = 420
-    public static let expandedContentHeight: CGFloat = 118
+    public static let expandedWidth: CGFloat = 440
+    public static let expandedContentHeight: CGFloat = 132
 
     public init(notchWidth: CGFloat, notchHeight: CGFloat, hasHardwareNotch: Bool) {
         self.notchWidth = notchWidth

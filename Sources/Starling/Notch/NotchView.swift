@@ -77,40 +77,16 @@ struct NotchView: View {
             Color.clear.frame(height: layout.notchHeight)
             switch model.display {
             case .playing(let snapshot):
-                player(snapshot)
+                PlayerPanel(model: model, snapshot: snapshot) { cover(size: 84, corner: 14) }
+                    .padding(.bottom, 14)
             case .needsPermission(let player):
                 permissionPrompt(player)
             case .idle:
                 EmptyView()
             }
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 30)
         .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-    }
-
-    private func player(_ snapshot: Snapshot) -> some View {
-        HStack(alignment: .center, spacing: 22) {
-            cover(size: 84, corner: 14)
-            VStack(alignment: .leading, spacing: 4) {
-                Marquee(text: snapshot.track.title, font: .system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .id(snapshot.track.id)
-                Text(snapshot.track.artist)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-                Scrubber(snapshot: snapshot, tint: model.tint) { model.perform(.seek($0)) }
-                    .padding(.top, 2)
-                HStack(spacing: 18) {
-                    ControlButton(symbol: "backward.fill", size: 13) { model.perform(.previous) }
-                    ControlButton(symbol: snapshot.state == .playing ? "pause.fill" : "play.fill", size: 17) { model.perform(.playPause) }
-                    ControlButton(symbol: "forward.fill", size: 13) { model.perform(.next) }
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .frame(maxHeight: .infinity)
-        .padding(.bottom, 6)
     }
 
     private func permissionPrompt(_ player: PlayerKind) -> some View {

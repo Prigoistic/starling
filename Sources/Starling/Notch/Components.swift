@@ -70,7 +70,13 @@ struct Marquee: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(GeometryReader { g in Color.clear.onAppear { boxWidth = g.size.width }.onChange(of: g.size.width) { boxWidth = $1 } })
         .clipped()
-        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.04), .init(color: .black, location: 0.96), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
+        .mask {
+            if overflow {
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.05), .init(color: .black, location: 0.95), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
+            } else {
+                Rectangle()
+            }
+        }
     }
 
     private var label: some View {
