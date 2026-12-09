@@ -117,11 +117,18 @@ struct NotchView: View {
         .frame(maxHeight: .infinity)
     }
 
+    @ViewBuilder
     private func cover(size: CGFloat, corner: CGFloat) -> some View {
-        CoverArt(image: model.artwork, size: size, corner: corner)
-            .id(model.snapshot?.track.id)
-            .transition(.asymmetric(insertion: .push(from: .trailing), removal: .push(from: .leading)).combined(with: .opacity))
-            .animation(spring, value: model.snapshot?.track.id)
-            .matchedGeometryEffect(id: "cover", in: space)
+        Group {
+            if ambient.policy.dissolve {
+                DissolvingCover(image: model.artwork, change: model.coverChange, size: size, corner: corner)
+            } else {
+                CoverArt(image: model.artwork, size: size, corner: corner)
+                    .id(model.snapshot?.track.id)
+                    .transition(.asymmetric(insertion: .push(from: .trailing), removal: .push(from: .leading)).combined(with: .opacity))
+                    .animation(spring, value: model.snapshot?.track.id)
+            }
+        }
+        .matchedGeometryEffect(id: "cover", in: space)
     }
 }

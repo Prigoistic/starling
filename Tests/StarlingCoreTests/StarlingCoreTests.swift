@@ -175,3 +175,14 @@ func playheadClampsToGrid(progress: Double, column: Int) {
         last = life.cells
     }
 }
+
+@Test func dissolveStartsOnOldCoverAndEndsOnNewOne() {
+    var rng = SplitMix64(seed: 2)
+    let d = Dissolve(side: 10, using: &rng)
+    for i in 0..<100 {
+        #expect(d.outgoing(i, at: 0) == .init(offset: 0, alpha: 1))
+        #expect(d.incoming(i, at: 0).alpha == 0)
+        #expect(d.outgoing(i, at: Dissolve.duration).alpha == 0)
+        #expect(d.incoming(i, at: Dissolve.duration) == .init(offset: 0, alpha: 1))
+    }
+}

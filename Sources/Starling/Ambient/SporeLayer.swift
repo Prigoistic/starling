@@ -38,8 +38,14 @@ struct SporeLayer: View {
         .allowsHitTesting(false)
         .task(id: spawning) {
             while (spawning || !field.spores.isEmpty) && !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(125))
-                field.step(spawning: spawning, using: &rng)
+                if field.spores.isEmpty {
+                    try? await Task.sleep(for: .seconds(Double.random(in: 1...3, using: &rng)))
+                    guard spawning, !Task.isCancelled else { return }
+                    field.spawn(using: &rng)
+                } else {
+                    try? await Task.sleep(for: .milliseconds(125))
+                    field.step(spawning: spawning, using: &rng)
+                }
             }
         }
     }

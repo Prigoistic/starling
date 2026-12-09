@@ -26,7 +26,12 @@ public struct SporeField: Equatable, Sendable {
             s.hop += 1
             return s.hop > s.life ? nil : s
         }
-        guard spawning, rows > 0, Double.random(in: 0..<1, using: &rng) < Self.spawnChance else { return }
+        guard spawning, Double.random(in: 0..<1, using: &rng) < Self.spawnChance else { return }
+        spawn(using: &rng)
+    }
+
+    public mutating func spawn<R: RandomNumberGenerator>(using rng: inout R) {
+        guard rows > 0 else { return }
         spores.append(Spore(
             side: Bool.random(using: &rng) ? .left : .right,
             row: Int.random(in: 0..<rows, using: &rng),

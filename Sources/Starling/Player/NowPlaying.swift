@@ -3,6 +3,14 @@ import Observation
 import StarlingCore
 import SwiftUI
 
+struct CoverChange: Equatable {
+    static let side = 10
+
+    var from: [NSColor]
+    var to: [NSColor]
+    var startedAt: Date
+}
+
 enum Display: Equatable {
     case idle
     case needsPermission(PlayerKind)
@@ -15,6 +23,7 @@ final class NowPlaying {
     private(set) var display: Display = .idle
     private(set) var artwork: NSImage?
     private(set) var tint: Color = .white
+    private(set) var coverChange: CoverChange?
 
     private let bridge = ScriptBridge()
     private var snapshots: [PlayerKind: Snapshot] = [:]
@@ -108,6 +117,9 @@ final class NowPlaying {
             case nil: nil
             }
             guard artworkTrackID == track.id else { return }
+            if let old = artwork, let image {
+                coverChange = CoverChange(from: old.mosaic(side: CoverChange.side), to: image.mosaic(side: CoverChange.side), startedAt: .now)
+            }
             artwork = image
             tint = image.map { Color(nsColor: $0.accentColor) } ?? .white
         }
