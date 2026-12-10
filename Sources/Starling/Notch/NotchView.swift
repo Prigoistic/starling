@@ -20,10 +20,6 @@ struct NotchView: View {
         let size = targetSize(layout, expanded: expanded, agentPage: agentPage)
 
         ZStack(alignment: .top) {
-            if !expanded, !agentPage, let snapshot = model.snapshot, ambient.policy.spill {
-                SporeLayer(spawning: snapshot.state == .playing, tint: model.tint, innerWidth: size.width, height: layout.notchHeight)
-                    .transition(.opacity)
-            }
             NotchShape(topRadius: flare, bottomRadius: expanded ? 26 : 12)
                 .fill(.black)
                 .overlay {

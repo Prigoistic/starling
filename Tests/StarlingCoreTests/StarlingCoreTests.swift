@@ -117,13 +117,13 @@ func playheadClampsToGrid(progress: Double, column: Int) {
 
 @Test func ambientPolicyFollowsToggleAndPower() {
     let all = AmbientPolicy(enabled: true, lowPowerMode: false, onBattery: false)
-    #expect(all.spill && all.dissolve && all.ripple && all.idleLife)
+    #expect(all.dissolve && all.ripple && all.idleLife)
 
     let battery = AmbientPolicy(enabled: true, lowPowerMode: false, onBattery: true)
-    #expect(battery.spill && battery.dissolve && battery.ripple && !battery.idleLife)
+    #expect(battery.dissolve && battery.ripple && !battery.idleLife)
 
     for off in [AmbientPolicy(enabled: false, lowPowerMode: false, onBattery: false), AmbientPolicy(enabled: true, lowPowerMode: true, onBattery: false)] {
-        #expect(!off.spill && !off.dissolve && !off.ripple && !off.idleLife)
+        #expect(!off.dissolve && !off.ripple && !off.idleLife)
     }
 }
 
@@ -141,27 +141,6 @@ func playheadClampsToGrid(progress: Double, column: Int) {
     #expect(ripple.glow(at: 30) == 0)
     for _ in 0..<30 { g.step(progress: 0, using: &rng) }
     #expect(g.ripple == nil)
-}
-
-@Test func sporesSpawnRoughlyEveryTwoSecondsAndAllDieOut() {
-    var field = SporeField(rows: 6)
-    var rng = SplitMix64(seed: 11)
-    var spawned = 0
-    for _ in 0..<1600 {
-        field.step(spawning: true, using: &rng)
-        spawned += field.spores.filter { $0.hop == 0 }.count
-    }
-    #expect((70...130).contains(spawned))
-    for _ in 0...SporeField.lifeRange.upperBound { field.step(spawning: false, using: &rng) }
-    #expect(field.spores.isEmpty)
-}
-
-@Test func sporeFadesAsItHops() {
-    let fresh = Spore(side: .left, row: 0, hop: 0, life: 5)
-    var old = fresh
-    old.hop = 5
-    #expect(fresh.opacity == 1)
-    #expect(old.opacity < 0.2)
 }
 
 @Test func idleLifeNeverStaysDeadOrFrozen() {
