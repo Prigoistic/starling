@@ -12,6 +12,7 @@ final class Agents {
 
     private(set) var roster: [TrackedAgent] = []
     private(set) var now = Date.now
+    private(set) var shareTargets: [(target: AgentShare.Target, executable: String)] = []
     @ObservationIgnored private var attentionTask: Task<Void, Never>?
     @ObservationIgnored private var publisherPID: Int32?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
@@ -44,6 +45,18 @@ final class Agents {
         NSWorkspace.shared.open(url)
     }
 
+    func share(_ agent: TrackedAgent, with target: AgentShare.Target, executable: String) {
+        guard let sessionID = agent.session.sessionID,
+              let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(AgentShare.prompt(sessionID: sessionID), forType: .string)
+        let script = FileManager.default.temporaryDirectory.appendingPathComponent("starling-share-\(UUID().uuidString).command")
+        let cwd = agent.session.cwd.flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil }
+        guard FileManager.default.createFile(atPath: script.path, contents: Data(AgentShare.launchScript(executable: executable, cwd: cwd).utf8),
+                                             attributes: [.posixPermissions: 0o700]) else { return }
+        NSWorkspace.shared.open([script], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration())
+    }
+
     private func reload() {
         guard let data = try? Data(contentsOf: Self.feedURL), let feed = try? AgentFeed.decode(data), kill(feed.publisherPID, 0) == 0 else {
             publisherPID = nil
@@ -51,6 +64,7 @@ final class Agents {
             return
         }
         publisherPID = feed.publisherPID
+        shareTargets = AgentShare.Target.allCases.compactMap { target in target.executable().map { (target, $0) } }
         apply(feed.sessions)
     }
 

@@ -13,6 +13,8 @@ public struct AgentSession: Codable, Equatable, Sendable, Identifiable {
     public var startedAt: Date?
     public var lastActivityAt: Date?
     public var revealURL: String?
+    public var sessionID: String?
+    public var cwd: String?
 }
 
 public struct AgentFeed: Codable, Equatable, Sendable {

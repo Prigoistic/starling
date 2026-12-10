@@ -234,3 +234,23 @@ private func agent(_ id: String, _ state: AgentSession.State) -> AgentSession {
     #expect([a, b].map { NotchPage.collapsed(hasMusic: true, agents: longIdle, at: $0) } == [.primary, .agents])
     #expect(!justFinished[0].needsAttention(at: a.addingTimeInterval(TrackedAgent.attentionWindow)))
 }
+
+@Test func sharePromptMatchesRaphaelsFormat() {
+    let prompt = AgentShare.prompt(sessionID: "aaaa1111parser")
+    #expect(prompt == "Continue from another agent's session recorded in Raphael. Call the raphael MCP tool session_context with id \"s:aaaa1111pars\" (if the tool is unavailable, run `raphael context s:aaaa1111pars`). Summarise where that session stands, then wait for my instructions.")
+}
+
+@Test func feedCarriesTheIndexedSessionIDAndFolder() throws {
+    let json = #"{"schemaVersion":1,"publishedAt":"2026-12-09T18:57:09Z","publisherPID":1,"sessions":[{"source":"codex","id":"codex|log:/b.jsonl","sessionID":"7be68e2794302492","cwd":"/work/it's","title":"t","state":"waiting"}]}"#
+    let session = try #require(try AgentFeed.decode(Data(json.utf8)).sessions.first)
+    #expect(session.sessionID.map(AgentShare.reference) == "s:7be68e279430")
+    #expect(AgentShare.launchScript(executable: "/opt/homebrew/bin/codex", cwd: session.cwd)
+        == "#!/bin/zsh -l\nrm -f -- \"$0\"\ncd '/work/it'\\''s' || exit 1\nexec '/opt/homebrew/bin/codex'\n")
+}
+
+@Test func shareTargetsResolveOnlyInstalledExecutables() {
+    let present: Set = ["/h/.local/bin/claude", "/opt/homebrew/bin/codex"]
+    #expect(AgentShare.Target.claude.executable(home: "/h", fileExists: present.contains) == "/h/.local/bin/claude")
+    #expect(AgentShare.Target.codex.executable(home: "/h", fileExists: present.contains) == "/opt/homebrew/bin/codex")
+    #expect(AgentShare.Target.codex.executable(home: "/h", fileExists: { _ in false }) == nil)
+}

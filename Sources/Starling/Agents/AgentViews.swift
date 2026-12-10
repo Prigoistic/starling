@@ -57,6 +57,15 @@ struct AgentsPanel: View {
                 }
                 ForEach(sorted.prefix(4)) { agent in
                     AgentRow(agent: agent, tick: tick, attention: agent.needsAttention(at: agents.now)) { agents.reveal(agent) }
+                        .contextMenu {
+                            if agent.session.sessionID != nil, !agents.shareTargets.isEmpty {
+                                Section("Share with") {
+                                    ForEach(agents.shareTargets, id: \.target) { share in
+                                        Button(share.target.name) { agents.share(agent, with: share.target, executable: share.executable) }
+                                    }
+                                }
+                            }
+                        }
                 }
                 Spacer(minLength: 0)
             }
