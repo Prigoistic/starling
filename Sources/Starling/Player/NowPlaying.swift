@@ -48,7 +48,7 @@ final class NowPlaying {
         }
     }
     private(set) var artwork: NSImage?
-    private(set) var tint: Color = .white
+    private(set) var tint: Color = Palette.primary
     private(set) var coverChange: CoverChange?
     private(set) var lastPlayed = LastPlayed.load() {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(lastPlayed), forKey: LastPlayed.key) }
@@ -169,7 +169,7 @@ final class NowPlaying {
                 coverChange = CoverChange(from: old.mosaic(side: CoverChange.side), to: image.mosaic(side: CoverChange.side), startedAt: .now)
             }
             artwork = image
-            tint = image.map { Color(nsColor: $0.accentColor) } ?? .white
+            tint = image.map { Color(nsColor: $0.accentColor) } ?? Palette.primary
         }
     }
 }

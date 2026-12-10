@@ -11,7 +11,6 @@ struct NotchView: View {
     @Namespace private var space
 
     private let flare: CGFloat = 8
-    private let spring = Animation.spring(response: 0.42, dampingFraction: 0.8)
 
     var body: some View {
         let layout = ui.layout
@@ -20,27 +19,10 @@ struct NotchView: View {
         let size = targetSize(layout, expanded: expanded, agentPage: agentPage)
 
         ZStack(alignment: .top) {
-            NotchShape(topRadius: flare, bottomRadius: expanded ? 26 : 12)
+            NotchShape(topRadius: flare, bottomRadius: expanded ? 24 : 12)
                 .fill(.black)
-                .overlay {
-                    if expanded, agentPage {
-                        LinearGradient(colors: [Thinking.orange.opacity(0.22), .clear], startPoint: .bottom, endPoint: .top)
-                            .clipShape(NotchShape(topRadius: flare, bottomRadius: 26))
-                            .transition(.opacity)
-                    } else if expanded, model.display == .idle, ambient.policy.idleLife {
-                        IdleLife(rows: Int(size.height / 4) + 1, columns: Int((size.width + 2 * flare) / 4) + 1, tint: .white.opacity(0.13), dim: .white.opacity(0.03))
-                            .frame(width: size.width + 2 * flare, height: size.height, alignment: .topLeading)
-                            .bloom()
-                            .clipShape(NotchShape(topRadius: flare, bottomRadius: 26))
-                            .transition(.opacity)
-                    } else if expanded {
-                        LinearGradient(colors: [model.tint.opacity(0.28), .clear], startPoint: .bottom, endPoint: .top)
-                            .clipShape(NotchShape(topRadius: flare, bottomRadius: 26))
-                            .transition(.opacity)
-                    }
-                }
                 .frame(width: size.width + 2 * flare, height: size.height)
-                .shadow(color: .black.opacity(expanded ? 0.5 : 0), radius: 16, y: 6)
+                .shadow(color: .black.opacity(expanded ? 0.4 : 0), radius: 12, y: 4)
 
             Group {
                 if expanded {
@@ -48,9 +30,9 @@ struct NotchView: View {
                         if agentPage {
                             VStack(spacing: 0) {
                                 Color.clear.frame(height: layout.notchHeight)
-                                AgentsPanel(agents: agents).padding(.bottom, 12)
+                                AgentsPanel(agents: agents).padding(.bottom, 16)
                             }
-                            .padding(.horizontal, 30)
+                            .padding(.horizontal, 32)
                             .transition(.push(from: .trailing))
                         } else {
                             expandedContent(layout)
@@ -68,9 +50,9 @@ struct NotchView: View {
                         .transition(.blurReplace)
                 } else if ambient.policy.idleLife {
                     HStack(spacing: 0) {
-                        IdleLife(rows: 5, columns: 4, tint: .white.opacity(0.6)).frame(width: NotchLayout.idleWingWidth)
+                        IdleLife(rows: 5, columns: 4, tint: Palette.secondary).frame(width: NotchLayout.idleWingWidth)
                         Spacer(minLength: 0)
-                        IdleLife(rows: 5, columns: 4, tint: .white.opacity(0.6)).frame(width: NotchLayout.idleWingWidth)
+                        IdleLife(rows: 5, columns: 4, tint: Palette.secondary).frame(width: NotchLayout.idleWingWidth)
                     }
                     .frame(height: layout.notchHeight)
                     .transition(.opacity)
@@ -81,11 +63,11 @@ struct NotchView: View {
         }
         .opacity(size == .zero ? 0 : 1)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(spring, value: expanded)
-        .animation(spring, value: agentPage)
-        .animation(spring, value: model.display == .idle)
-        .animation(spring, value: ambient.policy)
-        .animation(.easeInOut(duration: 0.6), value: model.tint)
+        .animation(Motion.move, value: expanded)
+        .animation(Motion.move, value: agentPage)
+        .animation(Motion.move, value: model.display == .idle)
+        .animation(Motion.move, value: ambient.policy)
+        .animation(Motion.move, value: model.tint)
         .environment(\.colorScheme, .dark)
     }
 
@@ -94,12 +76,11 @@ struct NotchView: View {
             ui.expandedPage = ui.expandedPage == .agents ? .primary : .agents
         } label: {
             Image(systemName: ui.expandedPage == .agents ? "chevron.left" : "chevron.right")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(.white.opacity(0.7))
-                .frame(width: 22, height: 44)
-                .contentShape(Rectangle())
+                .font(.icon)
+                .foregroundStyle(Palette.secondary)
+                .frame(width: 24, height: 44)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(QuietButton(shape: RoundedRectangle(cornerRadius: 8, style: .continuous)))
         .padding(.top, layout.notchHeight)
         .padding(.trailing, 4)
     }
@@ -117,7 +98,7 @@ struct NotchView: View {
         HStack(spacing: 0) {
             Group {
                 if case .needsPermission = model.display {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                    Image(systemName: "exclamationmark.triangle.fill").font(.icon).foregroundStyle(Palette.attention)
                 } else {
                     cover(size: layout.notchHeight - 10, corner: 6)
                 }
@@ -133,7 +114,7 @@ struct NotchView: View {
             }
             .frame(width: layout.wingWidth)
             .transition(.opacity)
-            .animation(.easeInOut(duration: 0.4), value: model.snapshot?.state)
+            .animation(Motion.move, value: model.snapshot?.state)
         }
         .frame(height: layout.notchHeight)
     }
@@ -144,28 +125,34 @@ struct NotchView: View {
             Color.clear.frame(height: layout.notchHeight)
             switch model.display {
             case .playing(let snapshot):
-                PlayerPanel(model: model, snapshot: snapshot) { cover(size: 84, corner: 14) }
-                    .padding(.bottom, 14)
+                PlayerPanel(model: model, snapshot: snapshot) { cover(size: 84, corner: 12) }
+                    .padding(.bottom, 16)
             case .needsPermission(let player):
                 permissionPrompt(player)
             case .idle:
                 IdlePanel(model: model)
-                    .padding(.bottom, 14)
+                    .padding(.bottom, 16)
             }
         }
-        .padding(.horizontal, 30)
-        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+        .padding(.horizontal, 32)
+        .transition(.opacity.combined(with: .offset(y: -4)))
     }
 
     private func permissionPrompt(_ player: PlayerKind) -> some View {
-        VStack(spacing: 10) {
-            Text("Starling needs permission to control \(player.appName).")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
-            Button("Open Automation Settings") {
+        VStack(spacing: 12) {
+            Text("Starling needs permission to control \(player.appName)")
+                .font(.text(13, .medium))
+                .foregroundStyle(Palette.primary)
+            Button {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
+            } label: {
+                Text("Open automation settings")
+                    .font(.text(12, .medium))
+                    .foregroundStyle(Palette.primary)
+                    .padding(.horizontal, 12)
+                    .frame(height: 28)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(QuietButton(shape: RoundedRectangle(cornerRadius: 8, style: .continuous), rest: Palette.card, hover: Palette.raised))
         }
         .frame(maxHeight: .infinity)
     }
@@ -179,7 +166,7 @@ struct NotchView: View {
                 CoverArt(image: model.artwork, size: size, corner: corner)
                     .id(model.snapshot?.track.id)
                     .transition(.asymmetric(insertion: .push(from: .trailing), removal: .push(from: .leading)).combined(with: .opacity))
-                    .animation(spring, value: model.snapshot?.track.id)
+                    .animation(Motion.move, value: model.snapshot?.track.id)
             }
         }
         .matchedGeometryEffect(id: "cover", in: space)

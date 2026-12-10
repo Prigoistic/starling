@@ -21,7 +21,7 @@ struct Equalizer: View {
                     if r < (isPlaying ? level : 1) { lit.addRect(rect) } else { dim.addRect(rect) }
                 }
             }
-            context.fill(dim, with: .color(.white.opacity(0.08)))
+            context.fill(dim, with: .color(Palette.hairline))
             context.fill(lit, with: .color(tint))
         }
         .frame(width: 4 * (Self.cell + Self.gap) - Self.gap, height: CGFloat(Self.rows) * (Self.cell + Self.gap) - Self.gap)
@@ -44,13 +44,13 @@ struct CoverArt: View {
             if let image {
                 Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
             } else {
-                Rectangle().fill(.white.opacity(0.12))
-                    .overlay(Image(systemName: "music.note").foregroundStyle(.white.opacity(0.6)))
+                Rectangle().fill(Palette.card)
+                    .overlay(Image(systemName: "music.note").font(.icon).foregroundStyle(Palette.muted))
             }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(.white.opacity(0.1), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
     }
 }
 
@@ -132,7 +132,7 @@ struct Scrubber: View {
                         grid.startRipple(at: grid.playheadColumn(progress: fraction))
                     }
                     .opacity(snapshot.state == .playing ? 1 : 0.5)
-                    .animation(.easeOut(duration: 0.3), value: snapshot.state)
+                    .animation(Motion.move, value: snapshot.state)
             }
             .frame(height: CGFloat(Self.rows) * (Self.cell + Self.gap) - Self.gap)
             HStack {
@@ -140,8 +140,8 @@ struct Scrubber: View {
                 Spacer()
                 Text("-" + clock(duration - fraction * duration))
             }
-            .font(.system(size: 10, weight: .medium).monospacedDigit())
-            .foregroundStyle(.white.opacity(0.5))
+            .font(.figures(10))
+            .foregroundStyle(Palette.muted)
         }
         .task(id: snapshot) {
             now = .now
@@ -173,10 +173,10 @@ struct Scrubber: View {
                 else { ahead.addRect(rect) }
             }
         }
-        context.fill(empty, with: .color(.white.opacity(0.07)))
-        context.fill(ahead, with: .color(.white.opacity(0.3)))
-        context.fill(played, with: .color(.white.opacity(0.85)))
-        context.fill(playhead, with: .color(tint))
+        context.fill(empty, with: .color(Palette.hairline))
+        context.fill(ahead, with: .color(Palette.muted.opacity(0.5)))
+        context.fill(played, with: .color(tint))
+        context.fill(playhead, with: .color(Palette.primary))
         guard let ripple = grid.ripple else { return }
         for c in 0..<grid.columns {
             let glow = ripple.glow(at: c)
@@ -197,28 +197,16 @@ struct Scrubber: View {
 
 struct ControlButton: View {
     var symbol: String
-    var size: CGFloat
     var action: () -> Void
 
-    @State private var taps = 0
-    @State private var hovering = false
-
     var body: some View {
-        Button {
-            taps += 1
-            action()
-        } label: {
+        Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: size, weight: .semibold))
+                .font(.icon)
+                .foregroundStyle(Palette.primary)
                 .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.bounce, value: taps)
-                .frame(width: size * 2, height: size * 2)
-                .background(Circle().fill(.white.opacity(hovering ? 0.12 : 0)))
-                .contentShape(Circle())
+                .frame(width: 32, height: 32)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.white)
-        .onHover { hovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: hovering)
+        .buttonStyle(QuietButton(shape: Circle()))
     }
 }
