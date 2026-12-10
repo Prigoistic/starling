@@ -177,6 +177,16 @@ struct Scrubber: View {
         context.fill(ahead, with: .color(.white.opacity(0.3)))
         context.fill(played, with: .color(.white.opacity(0.85)))
         context.fill(playhead, with: .color(tint))
+        guard let ripple = grid.ripple else { return }
+        for c in 0..<grid.columns {
+            let glow = ripple.glow(at: c)
+            guard glow > 0 else { continue }
+            var column = Path()
+            for r in 0..<grid.rows {
+                column.addRect(CGRect(x: CGFloat(c) * (Self.cell + Self.gap), y: CGFloat(r) * (Self.cell + Self.gap), width: Self.cell, height: Self.cell))
+            }
+            context.fill(column, with: .color(tint.opacity(glow)))
+        }
     }
 
     private func clock(_ seconds: Double) -> String {

@@ -13,8 +13,17 @@ public struct SplitMix64: RandomNumberGenerator, Sendable {
 }
 
 public struct Ripple: Equatable, Sendable {
+    public static let speed = 3
+    public static let tail = 8
+
     public var origin: Int
     public var radius: Int
+
+    public func glow(at column: Int) -> Double {
+        let behind = radius - abs(column - origin)
+        guard behind >= 0, behind < Self.tail else { return 0 }
+        return 1 - Double(behind) / Double(Self.tail)
+    }
 }
 
 public struct CellGrid: Equatable, Sendable {
@@ -63,11 +72,11 @@ public struct CellGrid: Equatable, Sendable {
             }
         }
         if var ripple {
-            for c in 0..<columns where abs(c - ripple.origin) == ripple.radius || abs(c - ripple.origin) == ripple.radius - 1 {
+            ripple.radius += Ripple.speed
+            for c in 0..<columns where ripple.glow(at: c) == 1 {
                 for r in 0..<rows { next[r * columns + c] = true }
             }
-            ripple.radius += 1
-            self.ripple = ripple.radius > columns ? nil : ripple
+            self.ripple = ripple.radius - Ripple.tail > columns ? nil : ripple
         }
         cells = next
     }

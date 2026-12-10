@@ -127,17 +127,19 @@ func playheadClampsToGrid(progress: Double, column: Int) {
     }
 }
 
-@Test func rippleTravelsOutwardFromOriginThenEnds() {
-    var g = CellGrid(rows: 4, columns: 20)
+@Test func rippleFrontTravelsOutwardWithAFadingTailThenEnds() {
+    var g = CellGrid(rows: 4, columns: 60)
     var rng = SplitMix64(seed: 1)
-    g.startRipple(at: 10)
-    g.step(progress: 0, using: &rng)
-    #expect((0..<4).allSatisfy { g[$0, 10] })
-    g.step(progress: 0, using: &rng)
-    #expect((0..<4).allSatisfy { g[$0, 9] && g[$0, 11] })
-    g.step(progress: 0, using: &rng)
-    #expect((0..<4).allSatisfy { g[$0, 8] && g[$0, 12] })
-    for _ in 0..<20 { g.step(progress: 0, using: &rng) }
+    g.startRipple(at: 30)
+    for _ in 0..<4 { g.step(progress: 0, using: &rng) }
+    let front = 4 * Ripple.speed
+    let ripple = try! #require(g.ripple)
+    #expect(ripple.glow(at: 30 - front) == 1 && ripple.glow(at: 30 + front) == 1)
+    #expect((0..<4).allSatisfy { g[$0, 30 + front] && g[$0, 30 - front] })
+    #expect(ripple.glow(at: 30 + front + 1) == 0)
+    #expect(ripple.glow(at: 30 + front - 2) > 0 && ripple.glow(at: 30 + front - 2) < 1)
+    #expect(ripple.glow(at: 30) == 0)
+    for _ in 0..<30 { g.step(progress: 0, using: &rng) }
     #expect(g.ripple == nil)
 }
 
