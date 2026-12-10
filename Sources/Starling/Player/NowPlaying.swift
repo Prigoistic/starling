@@ -116,8 +116,12 @@ final class NowPlaying {
             publish()
         }
         Task {
-            try? await bridge.send(command, to: current.player)
-            await refresh(current.player)
+            do {
+                try await bridge.send(command, to: current.player)
+                if case .seek = command { await refresh(current.player) }
+            } catch {
+                await refresh(current.player)
+            }
         }
     }
 
