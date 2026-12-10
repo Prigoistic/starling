@@ -88,3 +88,18 @@ public enum NotchPage: Equatable, Sendable {
         return Int(now.timeIntervalSinceReferenceDate / rotation) % 2 == 0 ? .primary : .agents
     }
 }
+
+public enum AgentHeadline: Equatable, Sendable {
+    case needsYou(Int), working(Int), idle(Int), done(Int)
+
+    public init(_ agents: [TrackedAgent], at now: Date) {
+        func count(_ match: (TrackedAgent) -> Bool) -> Int { agents.filter(match).count }
+        let attention = count { $0.needsAttention(at: now) }
+        let working = count { $0.status == .live(.working) }
+        let idle = count { $0.status == .live(.waiting) || $0.status == .live(.stuck) }
+        if attention > 0 { self = .needsYou(attention) }
+        else if working > 0 { self = .working(working) }
+        else if idle > 0 { self = .idle(idle) }
+        else { self = .done(agents.count) }
+    }
+}

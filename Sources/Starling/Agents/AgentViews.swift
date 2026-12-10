@@ -7,36 +7,51 @@ struct AgentCompact: View {
     var height: CGFloat
 
     var body: some View {
+        let headline = AgentHeadline(agents.roster, at: agents.now)
         ThinkingTicker(running: agents.working > 0) { tick in
             HStack(spacing: 0) {
                 HStack(spacing: 4) {
                     ThinkingGlyph(tick: agents.working > 0 ? tick + 4 : 4, size: 14)
-                    Text("\(agents.working)")
+                    Text("\(headline.count)")
                         .font(.system(size: 12, weight: .semibold))
                         .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(headline.tint)
                 }
                 .frame(width: wingWidth)
                 Spacer(minLength: 0)
                 Group {
-                    if agents.needingAttention > 0 {
-                        Text("needs you")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.orange)
-                    } else if agents.working > 0 {
+                    if case .working = headline {
                         ShimmerText(text: Thinking.verb(for: tick), tick: tick, size: 11)
-                    } else if agents.waiting > 0 {
-                        Text("\(agents.waiting) idle")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.5))
                     } else {
-                        Text("done").font(.system(size: 11, weight: .semibold)).foregroundStyle(.green)
+                        Text(headline.label).font(.system(size: 11, weight: .semibold)).foregroundStyle(headline.tint)
                     }
                 }
                 .lineLimit(1)
                 .frame(width: wingWidth)
             }
             .frame(height: height)
+        }
+    }
+}
+
+private extension AgentHeadline {
+    var count: Int {
+        switch self { case .needsYou(let n), .working(let n), .idle(let n), .done(let n): n }
+    }
+    var label: String {
+        switch self {
+        case .needsYou: "needs you"
+        case .working: "working"
+        case .idle: "idle"
+        case .done: "done"
+        }
+    }
+    var tint: Color {
+        switch self {
+        case .needsYou: .orange
+        case .working: .white.opacity(0.85)
+        case .idle: .white.opacity(0.5)
+        case .done: .green
         }
     }
 }

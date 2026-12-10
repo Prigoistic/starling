@@ -21,10 +21,6 @@ final class Agents {
     var working: Int { roster.filter { $0.status == .live(.working) }.count }
     var waiting: Int { roster.filter { $0.status == .live(.waiting) || $0.status == .live(.stuck) }.count }
 
-    var needingAttention: Int {
-        roster.filter { $0.needsAttention(at: now) }.count
-    }
-
     func start() {
         observers.append(DistributedNotificationCenter.default().addObserver(forName: Self.changedNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }

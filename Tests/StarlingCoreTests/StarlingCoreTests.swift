@@ -254,3 +254,17 @@ private func agent(_ id: String, _ state: AgentSession.State) -> AgentSession {
     #expect(AgentShare.Target.codex.executable(home: "/h", fileExists: present.contains) == "/opt/homebrew/bin/codex")
     #expect(AgentShare.Target.codex.executable(home: "/h", fileExists: { _ in false }) == nil)
 }
+
+@Test func collapsedHeadlineCountsTheGroupItNames() {
+    let t = Date(timeIntervalSinceReferenceDate: 0)
+    let working = AgentRoster.merge([], with: [agent("a", .working), agent("b", .working)], at: t)
+    let oneFinished = AgentRoster.merge(working, with: [agent("a", .waiting), agent("b", .working), agent("c", .waiting)], at: t)
+    let allFinished = AgentRoster.merge(working, with: [agent("a", .waiting), agent("b", .waiting)], at: t)
+    let idle = AgentRoster.merge([], with: [agent("a", .waiting), agent("b", .waiting), agent("c", .stuck)], at: t)
+    let ended = AgentRoster.merge(working, with: [], at: t)
+    #expect(AgentHeadline(working, at: t) == .working(2))
+    #expect(AgentHeadline(oneFinished, at: t) == .needsYou(1))
+    #expect(AgentHeadline(allFinished, at: t) == .needsYou(2))
+    #expect(AgentHeadline(idle, at: t) == .idle(3))
+    #expect(AgentHeadline(ended, at: t) == .done(2))
+}
