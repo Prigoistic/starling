@@ -104,9 +104,19 @@ final class NotchController {
         let zone = ui.isExpanded ? ui.layout.expandedSize : ui.collapsedZone(idle: model.display == .idle)
         let inside = ui.layout.frame(for: zone, screenFrame: screenFrame).insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
         guard inside != ui.isExpanded else { return }
-        if inside { ui.expandedPage = agents.roster.isEmpty ? .primary : ui.collapsedPage }
-        ui.isExpanded = inside
-        panel.ignoresMouseEvents = !inside
-        if inside { Task { await model.refreshAll() } }
+        setExpanded(inside, page: ui.collapsedPage)
+    }
+
+    func setExpanded(_ expanded: Bool, page: NotchPage) {
+        if expanded { ui.expandedPage = agents.roster.isEmpty ? .primary : page }
+        ui.isExpanded = expanded
+        panel.ignoresMouseEvents = !expanded
+        if expanded { Task { await model.refreshAll() } }
+    }
+
+    func snapshot(to url: URL) throws {
+        guard let view = panel.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try rep.representation(using: .png, properties: [:])?.write(to: url)
     }
 }

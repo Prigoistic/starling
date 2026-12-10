@@ -30,6 +30,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.menu = menu
         statusItem = item
         syncLoginItem()
+        if UserDefaults.standard.bool(forKey: "StarlingDebug") { listenForDebugCommands() }
+    }
+
+    private func listenForDebugCommands() {
+        DistributedNotificationCenter.default().addObserver(forName: .init("app.starling.debug"), object: nil, queue: .main) { [weak self] note in
+            guard let command = note.object as? String else { return }
+            MainActor.assumeIsolated { self?.runDebug(command) }
+        }
+    }
+
+    private func runDebug(_ command: String) {
+        let parts = command.split(separator: " ", maxSplits: 1).map(String.init)
+        switch parts.first {
+        case "expand": notch.setExpanded(true, page: parts.count == 2 && parts[1] == "agents" ? .agents : .primary)
+        case "collapse": notch.setExpanded(false, page: .primary)
+        case "playPause": model.perform(.playPause)
+        case "snapshot" where parts.count == 2: try? notch.snapshot(to: URL(fileURLWithPath: parts[1]))
+        default: break
+        }
     }
 
     @objc private func toggleAmbient() {
