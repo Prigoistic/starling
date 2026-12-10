@@ -20,10 +20,14 @@ Starling sits in the notch and shows what Spotify or Apple Music is playing. Hov
 With Homebrew:
 
 ```sh
+brew tap prigoistic/tap
+brew trust --cask prigoistic/tap/starling
 brew install --cask prigoistic/tap/starling
 ```
 
-Or download `Starling.dmg` from the [latest release](https://github.com/Prigoistic/starling/releases/latest) and drag Starling to Applications. Starling isn't notarized yet, so the first time you open it, right-click it in Applications and choose **Open**.
+Homebrew 7 asks you to trust a cask from someone else's tap once before it installs it.
+
+Or download `Starling.dmg` from the [latest release](https://github.com/Prigoistic/starling/releases/latest) and drag Starling to Applications. Starling isn't notarized yet, so macOS blocks the first launch: open System Settings → Privacy & Security and click **Open Anyway** next to Starling. (Homebrew installs skip this step.)
 
 The first time it reads Spotify or Music, macOS asks whether Starling may control them. Allow it: Starling uses that permission to read the current track and send play, pause and skip. You can change it later in System Settings → Privacy & Security → Automation.
 
