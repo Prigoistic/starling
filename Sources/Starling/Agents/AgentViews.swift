@@ -11,19 +11,19 @@ struct AgentCompact: View {
         ThinkingTicker(running: agents.working > 0) { tick in
             HStack(spacing: 0) {
                 HStack(spacing: 4) {
-                    ThinkingGlyph(tick: agents.working > 0 ? tick + 4 : 4, size: 14)
+                    ThinkingGlyph(tick: agents.working > 0 ? tick + 4 : 4, size: 14, kind: agents.lead)
                     Text("\(headline.count)")
-                        .font(.system(size: 12, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(headline.tint)
+                        .font(.figures(12))
+                        .foregroundStyle(Palette.primary)
                 }
                 .frame(width: wingWidth)
                 Spacer(minLength: 0)
                 Group {
-                    if case .working = headline {
-                        ShimmerText(text: Thinking.verb(for: tick), tick: tick, size: 11)
-                    } else {
-                        Text(headline.label).font(.system(size: 11, weight: .semibold)).foregroundStyle(headline.tint)
+                    switch headline {
+                    case .working: ShimmerText(text: Thinking.verb(for: tick), tick: tick, size: 11)
+                    case .needsYou: AttentionLabel(text: "needs you", size: 11)
+                    case .idle: Text("idle").font(.text(11)).foregroundStyle(Palette.muted)
+                    case .done: Text("done").font(.text(11)).foregroundStyle(Palette.secondary)
                     }
                 }
                 .lineLimit(1)
@@ -38,20 +38,22 @@ private extension AgentHeadline {
     var count: Int {
         switch self { case .needsYou(let n), .working(let n), .idle(let n), .done(let n): n }
     }
-    var label: String {
-        switch self {
-        case .needsYou: "needs you"
-        case .working: "working"
-        case .idle: "idle"
-        case .done: "done"
-        }
+}
+
+private extension Agents {
+    var lead: AgentKind {
+        (roster.first { $0.status == .live(.working) } ?? roster.first)?.session.kind ?? .other("")
     }
-    var tint: Color {
-        switch self {
-        case .needsYou: .orange
-        case .working: .white.opacity(0.85)
-        case .idle: .white.opacity(0.5)
-        case .done: .green
+}
+
+private struct AttentionLabel: View {
+    var text: String
+    var size: CGFloat
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Circle().fill(Palette.attention).frame(width: 6, height: 6)
+            Text(text).font(.text(size)).foregroundStyle(Palette.primary)
         }
     }
 }
@@ -61,15 +63,18 @@ struct AgentsPanel: View {
 
     var body: some View {
         ThinkingTicker(running: agents.working > 0) { tick in
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 6) {
-                    ThinkingGlyph(tick: agents.working > 0 ? tick + 4 : 4, size: 13)
-                    Text("Agents").font(.system(size: 13, weight: .semibold))
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    ThinkingGlyph(tick: agents.working > 0 ? tick + 4 : 4, size: 13, kind: agents.lead)
+                        .frame(width: 16)
+                    Text("Agents").font(.text(13, .medium)).foregroundStyle(Palette.primary)
                     Spacer()
                     Text(summary)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.55))
+                        .font(.text(11))
+                        .foregroundStyle(Palette.muted)
                 }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 4)
                 ForEach(sorted.prefix(4)) { agent in
                     AgentRow(agent: agent, tick: tick, attention: agent.needsAttention(at: agents.now)) { agents.reveal(agent) }
                         .contextMenu {
@@ -84,9 +89,6 @@ struct AgentsPanel: View {
                 }
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(.white)
-            .padding(.top, 6)
-            .padding(.trailing, 10)
         }
     }
 
@@ -118,30 +120,27 @@ private struct AgentRow: View {
     var attention: Bool
     var action: () -> Void
 
-    @State private var hovering = false
+    private var active: Bool { agent.status == .live(.working) || attention }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 status.frame(width: 16)
                 Text(agent.session.title)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.text(12, .medium))
+                    .foregroundStyle(active ? Palette.primary : Palette.secondary)
                     .lineLimit(1)
                 Text(detail)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.45))
+                    .font(.text(10))
+                    .foregroundStyle(Palette.muted)
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 stateLabel
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 8)
             .frame(height: 20)
-            .background(.white.opacity(hovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 6))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .opacity(agent.status == .live(.working) || attention ? 1 : 0.6)
+        .buttonStyle(QuietButton(shape: RoundedRectangle(cornerRadius: 6, style: .continuous)))
     }
 
     private var detail: String {
@@ -151,11 +150,10 @@ private struct AgentRow: View {
     @ViewBuilder
     private var status: some View {
         switch agent.status {
-        case .live(.working): ThinkingGlyph(tick: tick + 4, size: 12)
-        case .live(.waiting) where attention: Circle().fill(.orange).frame(width: 7, height: 7)
-        case .live(.waiting): Circle().stroke(.white.opacity(0.4), lineWidth: 1.2).frame(width: 7, height: 7)
-        case .live(.stuck): Circle().fill(.red).frame(width: 7, height: 7)
-        case .done: Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.green)
+        case .live(.working): ThinkingGlyph(tick: tick + 4, size: 12, kind: agent.session.kind)
+        case .live(.waiting) where attention, .live(.stuck): Circle().fill(Palette.attention).frame(width: 6, height: 6)
+        case .live(.waiting): Circle().strokeBorder(agent.session.kind.color, lineWidth: 1.5).frame(width: 8, height: 8)
+        case .done: Image(systemName: "checkmark").font(.icon).foregroundStyle(Palette.muted)
         }
     }
 
@@ -163,10 +161,10 @@ private struct AgentRow: View {
     private var stateLabel: some View {
         switch agent.status {
         case .live(.working): ShimmerText(text: Thinking.verb(for: tick + 32 * agent.id.utf8.reduce(0) { $0 &+ Int($1) }), tick: tick, size: 10)
-        case .live(.waiting) where attention: Text("needs you").font(.system(size: 10, weight: .semibold)).foregroundStyle(.orange)
-        case .live(.waiting): Text("idle").font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.45))
-        case .live(.stuck): Text("stuck").font(.system(size: 10, weight: .semibold)).foregroundStyle(.red)
-        case .done: Text("done").font(.system(size: 10, weight: .semibold)).foregroundStyle(.green)
+        case .live(.waiting) where attention: Text("needs you").font(.text(10)).foregroundStyle(Palette.primary)
+        case .live(.waiting): Text("idle").font(.text(10)).foregroundStyle(Palette.muted)
+        case .live(.stuck): Text("stuck").font(.text(10)).foregroundStyle(Palette.primary)
+        case .done: Text("done").font(.text(10)).foregroundStyle(Palette.secondary)
         }
     }
 }
