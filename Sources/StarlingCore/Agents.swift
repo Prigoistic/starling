@@ -103,3 +103,20 @@ public enum AgentHeadline: Equatable, Sendable {
         else { self = .done(agents.count) }
     }
 }
+
+public enum AgentKind: Equatable, Sendable {
+    case claude, codex, cursor, other(String)
+
+    public init(source: String) {
+        switch source.lowercased() {
+        case "claude": self = .claude
+        case "codex": self = .codex
+        case "cursor": self = .cursor
+        default: self = .other(source)
+        }
+    }
+}
+
+extension AgentSession {
+    public var kind: AgentKind { AgentKind(source: source) }
+}

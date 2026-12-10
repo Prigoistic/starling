@@ -247,3 +247,8 @@ private func agent(_ id: String, _ state: AgentSession.State) -> AgentSession {
     #expect(AgentHeadline(idle, at: t) == .idle(3))
     #expect(AgentHeadline(ended, at: t) == .done(2))
 }
+
+@Test(arguments: [("claude", AgentKind.claude), ("codex", .codex), ("Cursor", .cursor), ("opencode", .other("opencode"))])
+func agentKindFollowsTheFeedSource(source: String, kind: AgentKind) {
+    #expect(AgentKind(source: source) == kind)
+}
