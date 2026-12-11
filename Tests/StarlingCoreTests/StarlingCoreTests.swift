@@ -143,18 +143,42 @@ func playheadClampsToGrid(progress: Double, column: Int) {
     #expect(g.ripple == nil)
 }
 
-@Test func idleLifeNeverStaysDeadOrFrozen() {
+@Test(arguments: [Automaton.Rule.life, .brain])
+func automatonNeverStaysDeadOrFrozen(rule: Automaton.Rule) {
     var rng = SplitMix64(seed: 5)
-    var life = LifeGrid(rows: 4, columns: 3, using: &rng)
+    var field = Automaton(rule: rule, rows: 4, columns: 3, using: &rng)
     var frozenRun = 0
-    var last = life.cells
+    var last = field.cells
     for _ in 0..<500 {
-        life.step(using: &rng)
-        #expect(life.cells.contains(true))
-        frozenRun = life.cells == last ? frozenRun + 1 : 0
-        #expect(frozenRun <= LifeGrid.patience)
-        last = life.cells
+        field.step(using: &rng)
+        #expect(field.cells.contains(.on))
+        frozenRun = field.cells == last ? frozenRun + 1 : 0
+        #expect(frozenRun <= Automaton.patience)
+        last = field.cells
     }
+}
+
+@Test func lifeBlinkerOscillates() {
+    var rng = SplitMix64(seed: 1)
+    let o = Automaton.Cell.off, x = Automaton.Cell.on
+    let row = [o, o, o, o, o]
+    var field = Automaton(rule: .life, rows: 5, columns: 5, cells: row + row + [o, x, x, x, o] + row + row)
+    field.step(using: &rng)
+    #expect((0..<5).map { field[$0, 2] } == [o, x, x, x, o])
+    #expect((0..<5).map { field[2, $0] } == [o, o, x, o, o])
+}
+
+@Test func brainCellsFireThenRestThenWakeOnTwoNeighbours() {
+    var rng = SplitMix64(seed: 1)
+    let o = Automaton.Cell.off, x = Automaton.Cell.on
+    let row = [o, o, o, o, o, o]
+    var field = Automaton(rule: .brain, rows: 6, columns: 6, cells: row + row + [o, o, x, x, o, o] + row + row + row)
+    field.step(using: &rng)
+    #expect(field[2, 2] == .dying && field[2, 3] == .dying)
+    #expect(field[1, 2] == .on && field[1, 3] == .on && field[3, 2] == .on && field[3, 3] == .on)
+    #expect(field[2, 1] == .off && field[2, 4] == .off)
+    field.step(using: &rng)
+    #expect(field[2, 2] == .off && field[1, 2] == .dying)
 }
 
 @Test func dissolveStartsOnOldCoverAndEndsOnNewOne() {
