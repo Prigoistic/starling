@@ -252,3 +252,39 @@ private func agent(_ id: String, _ state: AgentSession.State) -> AgentSession {
 func agentKindFollowsTheFeedSource(source: String, kind: AgentKind) {
     #expect(AgentKind(source: source) == kind)
 }
+
+@Test func raphaelHitsDecodeWithAndWithoutOptionalFields() throws {
+    let json = """
+    [{"kind":"conversation","id":"0123abcd","title":"Mac notch music display","snippet":"user: can we make…",
+      "agent":"claude","project":"starling","date":"2026-12-10T08:30:00Z","open":"raphael://session/0123abcd"},
+     {"kind":"memory","id":"/notes/a.md:4","title":"Evidence","snippet":"Use source citations",
+      "open":"raphael://source?path=%2Fnotes%2Fa.md&line=4"}]
+    """
+    let hits = try RaphaelSearch.decode(Data(json.utf8))
+    #expect(hits.count == 2)
+    #expect(hits[0].kind == .conversation && hits[0].agent == "claude" && hits[0].date != nil)
+    #expect(hits[0].open.absoluteString == "raphael://session/0123abcd")
+    #expect(hits[1].kind == .memory && hits[1].agent == nil && hits[1].date == nil)
+}
+
+@Test func raphaelCLIIsFoundInLocalBinBeforePath() {
+    let home = URL(fileURLWithPath: "/Users/x")
+    let found = RaphaelSearch.executable(home: home, path: "/usr/bin:/opt/tools") { $0 == "/opt/tools/raphael" || $0 == "/Users/x/.local/bin/raphael" }
+    #expect(found?.path == "/Users/x/.local/bin/raphael")
+    #expect(RaphaelSearch.executable(home: home, path: "/opt/tools") { $0 == "/opt/tools/raphael" }?.path == "/opt/tools/raphael")
+    #expect(RaphaelSearch.executable(home: home, path: nil) { _ in false } == nil)
+}
+
+@Test func searchSelectionStaysInsideTheResults() {
+    #expect(RaphaelSearch.move(0, by: -1, count: 3) == 0)
+    #expect(RaphaelSearch.move(2, by: 1, count: 3) == 2)
+    #expect(RaphaelSearch.move(1, by: 1, count: 3) == 2)
+    #expect(RaphaelSearch.move(4, by: 0, count: 0) == 0)
+    #expect(RaphaelSearch.arguments(for: "notch") == ["search", "notch", "--json", "--limit", "6"])
+}
+
+@Test func searchPanelGrowsWithResultsUpToTheLimit() {
+    let layout = NotchLayout(notchWidth: 190, notchHeight: 32, hasHardwareNotch: true)
+    #expect(layout.searchSize(rows: 2).height - layout.searchSize(rows: 0).height == 2 * NotchLayout.searchRowHeight)
+    #expect(layout.searchSize(rows: 40) == layout.searchSize(rows: RaphaelSearch.resultLimit))
+}

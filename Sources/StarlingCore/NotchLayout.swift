@@ -40,6 +40,14 @@ public struct NotchLayout: Equatable, Sendable {
         CGSize(width: notchWidth + 2 * wingWidth, height: notchHeight)
     }
 
+    public static let searchWidth: CGFloat = 520
+    public static let searchRowHeight: CGFloat = 44
+
+    public func searchSize(rows: Int) -> CGSize {
+        CGSize(width: max(Self.searchWidth, compactSize.width),
+               height: notchHeight + 52 + CGFloat(min(rows, RaphaelSearch.resultLimit)) * Self.searchRowHeight + 16)
+    }
+
     public var expandedSize: CGSize {
         CGSize(width: max(Self.expandedWidth, compactSize.width), height: notchHeight + Self.expandedContentHeight)
     }
