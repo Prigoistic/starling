@@ -46,6 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "expand": notch.setExpanded(true, page: parts.count == 2 && parts[1] == "agents" ? .agents : .primary)
         case "collapse": notch.setExpanded(false, page: .primary)
         case "playPause": model.perform(.playPause)
+        case "search": notch.setSearching(parts.count == 1 || parts[1] != "off")
+        case "query" where parts.count == 2: notch.debugQuery(parts[1])
         case "snapshot" where parts.count == 2: try? notch.snapshot(to: URL(fileURLWithPath: parts[1]))
         default: break
         }

@@ -5,6 +5,7 @@ import SwiftUI
 struct NotchView: View {
     let model: NowPlaying
     let ui: NotchUI
+    let search: RaphaelSearchModel
 
     @Environment(Ambient.self) private var ambient
     @Environment(Agents.self) private var agents
@@ -25,7 +26,14 @@ struct NotchView: View {
                 .shadow(color: .black.opacity(expanded ? 0.4 : 0), radius: 12, y: 4)
 
             Group {
-                if expanded {
+                if expanded && ui.isSearching {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: layout.notchHeight + 4)
+                        SearchPanel(search: search) { ui.setSearching(false) }
+                    }
+                    .padding(.horizontal, 20)
+                    .transition(.opacity)
+                } else if expanded {
                     Group {
                         if agentPage {
                             VStack(spacing: 0) {
@@ -42,6 +50,7 @@ struct NotchView: View {
                     .overlay(alignment: .trailing) {
                         if !agents.roster.isEmpty { pageArrow(layout) }
                     }
+                    .overlay(alignment: .topLeading) { searchButton(layout) }
                 } else if agentPage {
                     AgentCompact(agents: agents, wingWidth: NotchLayout.agentWingWidth, height: layout.notchHeight)
                         .transition(.blurReplace)
@@ -65,10 +74,24 @@ struct NotchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(Motion.move, value: expanded)
         .animation(Motion.move, value: agentPage)
+        .animation(Motion.move, value: ui.isSearching)
+        .animation(Motion.move, value: search.rowCount)
         .animation(Motion.move, value: model.display == .idle)
         .animation(Motion.move, value: ambient.policy)
         .animation(Motion.move, value: model.tint)
         .environment(\.colorScheme, .dark)
+    }
+
+    private func searchButton(_ layout: NotchLayout) -> some View {
+        Button { ui.setSearching(true) } label: {
+            Image(systemName: "magnifyingglass")
+                .font(.text(12, .medium))
+                .foregroundStyle(Palette.secondary)
+                .frame(width: 28, height: layout.notchHeight - 4)
+        }
+        .buttonStyle(QuietButton(shape: RoundedRectangle(cornerRadius: 8, style: .continuous)))
+        .help("Search Raphael (⇧⌘Space)")
+        .padding(.leading, 14)
     }
 
     private func pageArrow(_ layout: NotchLayout) -> some View {
@@ -86,6 +109,7 @@ struct NotchView: View {
     }
 
     private func targetSize(_ layout: NotchLayout, expanded: Bool, agentPage: Bool) -> CGSize {
+        if expanded && ui.isSearching { return layout.searchSize(rows: search.rowCount) }
         if expanded { return layout.expandedSize }
         if agentPage { return layout.agentCompactSize }
         if model.display != .idle { return layout.compactSize }

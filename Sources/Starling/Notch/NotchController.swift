@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Observation
 import StarlingCore
 import SwiftUI
@@ -10,6 +11,8 @@ final class NotchUI {
     var isExpanded = false
     var collapsedPage = NotchPage.primary
     var expandedPage = NotchPage.primary
+    var isSearching = false
+    @ObservationIgnored var setSearching: (Bool) -> Void = { _ in }
 
     func collapsedZone(idle: Bool) -> CGSize {
         if collapsedPage == .agents { return layout.agentCompactSize }
@@ -18,7 +21,8 @@ final class NotchUI {
 }
 
 private final class NotchPanel: NSPanel {
-    override var canBecomeKey: Bool { false }
+    var acceptsKeys = false
+    override var canBecomeKey: Bool { acceptsKeys }
     override var canBecomeMain: Bool { false }
 }
 
@@ -31,6 +35,8 @@ final class NotchController {
     private let panel: NotchPanel
     private var screenFrame: CGRect = .zero
     private var monitors: [Any] = []
+    private let search = RaphaelSearchModel()
+    private var hotKey: HotKey?
 
     init(model: NowPlaying, ambient: Ambient, agents: Agents) {
         self.model = model
@@ -44,7 +50,8 @@ final class NotchController {
         panel.ignoresMouseEvents = true
         panel.acceptsMouseMovedEvents = true
         panel.isMovable = false
-        panel.contentView = NSHostingView(rootView: NotchView(model: model, ui: ui).environment(ambient).environment(agents))
+        panel.contentView = NSHostingView(rootView: NotchView(model: model, ui: ui, search: search).environment(ambient).environment(agents))
+        ui.setSearching = { [weak self] in self?.setSearching($0) }
     }
 
     func start() {
@@ -58,6 +65,12 @@ final class NotchController {
         }
         monitors.append(NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved, handler: handler) as Any)
         monitors.append(NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { handler($0); return $0 } as Any)
+        monitors.append(NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { if self?.ui.isSearching == true { self?.setSearching(false) } }
+        } as Any)
+        hotKey = HotKey(keyCode: kVK_Space, modifiers: cmdKey | shiftKey) { [weak self] in
+            MainActor.assumeIsolated { self?.setSearching(!(self?.ui.isSearching ?? true)) }
+        }
         trackPages()
     }
 
@@ -96,11 +109,30 @@ final class NotchController {
             safeTop: screen.safeAreaInsets.top,
             menuBarHeight: screen.frame.maxY - screen.visibleFrame.maxY
         )
-        let size = ui.layout.expandedSize
+        let search = ui.layout.searchSize(rows: RaphaelSearch.resultLimit)
+        let size = CGSize(width: max(ui.layout.expandedSize.width, search.width), height: max(ui.layout.expandedSize.height, search.height))
         panel.setFrame(ui.layout.frame(for: CGSize(width: size.width + 40, height: size.height + 20), screenFrame: screenFrame), display: true)
     }
 
+    func setSearching(_ searching: Bool) {
+        guard searching != ui.isSearching else { return }
+        if searching {
+            search.reset()
+            ui.isSearching = true
+            setExpanded(true, page: ui.collapsedPage)
+            panel.acceptsKeys = true
+            panel.makeKeyAndOrderFront(nil)
+        } else {
+            ui.isSearching = false
+            panel.acceptsKeys = false
+            panel.resignKey()
+            trackHover()
+            if !ui.isExpanded { panel.ignoresMouseEvents = true }
+        }
+    }
+
     private func trackHover() {
+        guard !ui.isSearching else { return }
         let zone = ui.isExpanded ? ui.layout.expandedSize : ui.collapsedZone(idle: model.display == .idle)
         let inside = ui.layout.frame(for: zone, screenFrame: screenFrame).insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
         guard inside != ui.isExpanded else { return }
@@ -114,9 +146,20 @@ final class NotchController {
         if expanded { Task { await model.refreshAll() } }
     }
 
+    func debugQuery(_ text: String) {
+        (panel.firstResponder as? NSTextView)?.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+    }
+
     func snapshot(to url: URL) throws {
-        guard let view = panel.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
-        view.cacheDisplay(in: view.bounds, to: rep)
-        try rep.representation(using: .png, properties: [:])?.write(to: url)
+        guard let view = panel.contentView, let layer = view.layer else { return }
+        let scale = panel.backingScaleFactor
+        guard let context = CGContext(data: nil, width: Int(view.bounds.width * scale), height: Int(view.bounds.height * scale),
+                                      bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+        context.translateBy(x: 0, y: view.bounds.height * scale)
+        context.scaleBy(x: scale, y: -scale)
+        layer.render(in: context)
+        guard let image = context.makeImage() else { return }
+        try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: url)
     }
 }
