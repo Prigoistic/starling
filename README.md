@@ -12,6 +12,7 @@ Starling sits in the notch and shows what Spotify or Apple Music is playing. Hov
 - **Hovered**, it opens into the player. The timeline is a little cellular automaton: played time churns, the rest stays quiet, and pressing play sends a wave through it.
 - **Nothing playing**, hovering shows the time, CPU and memory, and one-click buttons to start Spotify or Music where you left off.
 - **Coding agents** (optional): with [Raphael](https://github.com/Prigoistic/Raphael) running, a second page lists your live Claude Code and Codex sessions, and the collapsed notch tells you when one needs you.
+- **Search your agent history** (optional): press ⇧⌘Space or the search button on the open notch to search past Claude Code, Codex and Cursor sessions and notes through Raphael's `raphael` command. Return opens the result in Raphael.
 
 <p align="center"><img src="docs/images/idle.png" width="640" alt="Starling's idle panel with the clock and system load"></p>
 
