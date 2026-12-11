@@ -1,3 +1,4 @@
+import AppKit
 import StarlingCore
 import SwiftUI
 
@@ -36,6 +37,15 @@ extension Font {
     }
 
     static let icon = Font.system(size: 16, weight: .medium)
+
+    static func lockClock(_ size: CGFloat) -> Font {
+        let saved = UserDefaults(suiteName: "com.apple.loginwindow")?.double(forKey: "ClockFontWeight") ?? 0
+        let weight = saved > 0 ? saved : 700
+        let axis = NSNumber(value: 0x7767_6874 as UInt32)
+        let base = NSFont.systemFont(ofSize: size)
+        let font = NSFont(descriptor: base.fontDescriptor.addingAttributes([.variation: [axis: weight]]), size: size) ?? base
+        return Font(font)
+    }
 }
 
 enum Motion {

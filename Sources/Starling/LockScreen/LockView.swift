@@ -25,6 +25,17 @@ struct LockView: View {
         .environment(\.colorScheme, .dark)
     }
 
+    private func ambient(blur: CGFloat, opacity: Double) -> some View {
+        Color.black
+            .overlay {
+                if let art = model.artwork {
+                    Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
+                        .blur(radius: blur).opacity(opacity)
+                }
+            }
+            .clipped()
+    }
+
     private var cardShape: RoundedRectangle { RoundedRectangle(cornerRadius: 28, style: .continuous) }
 
     private func card(_ snapshot: Snapshot) -> some View {
@@ -34,7 +45,8 @@ struct LockView: View {
         }
         .padding(.horizontal, 24)
         .background(
-            cardShape.fill(Palette.card.opacity(0.92))
+            ambient(blur: 40, opacity: 0.45)
+                .clipShape(cardShape)
                 .overlay(cardShape.strokeBorder(Palette.hairline, lineWidth: 1))
                 .matchedGeometryEffect(id: "backdrop", in: space)
                 .contentShape(cardShape)
@@ -44,14 +56,7 @@ struct LockView: View {
 
     private func full(_ snapshot: Snapshot) -> some View {
         ZStack {
-            Color.black
-                .overlay {
-                    if let art = model.artwork {
-                        Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
-                            .blur(radius: 100).opacity(0.28)
-                    }
-                }
-                .clipped()
+            ambient(blur: 100, opacity: 0.28)
             .matchedGeometryEffect(id: "backdrop", in: space)
             .ignoresSafeArea()
             .contentShape(Rectangle())
@@ -63,10 +68,9 @@ struct LockView: View {
                         Text(context.date, format: .dateTime.weekday(.wide).day().month(.wide))
                             .font(.text(20, .medium))
                             .foregroundStyle(Palette.secondary)
-                        Text(context.date, format: .dateTime.hour().minute())
-                            .font(.text(120, .medium))
+                        Text(context.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+                            .font(.lockClock(132))
                             .foregroundStyle(Palette.primary)
-                            .monospacedDigit()
                     }
                 }
                 .padding(.top, 72)
