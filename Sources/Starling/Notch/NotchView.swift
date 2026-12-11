@@ -23,7 +23,7 @@ struct NotchView: View {
             NotchShape(topRadius: flare, bottomRadius: expanded ? 24 : 12)
                 .fill(.black)
                 .frame(width: size.width + 2 * flare, height: size.height)
-                .shadow(color: .black.opacity(expanded ? 0.4 : 0), radius: 12, y: 4)
+                .shadow(color: .black.opacity(0.4), radius: expanded ? 12 : 0, y: expanded ? 4 : 0)
 
             Group {
                 if expanded && ui.isSearching {
