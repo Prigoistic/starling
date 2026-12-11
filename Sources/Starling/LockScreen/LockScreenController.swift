@@ -13,6 +13,15 @@ final class LockUI {
     var cardOrigin: CGPoint = .zero
 }
 
+private final class LockHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        lockLog.notice("lock click at \(NSStringFromPoint(event.locationInWindow), privacy: .public)")
+        super.mouseDown(with: event)
+    }
+}
+
 private final class LockPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
@@ -35,7 +44,8 @@ final class LockScreenController {
         panel.hasShadow = false
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         space = LockScreenSpace()
-        panel.contentView = NSHostingView(rootView: LockView(model: model, ui: ui) { [weak self] full in self?.setFull(full) }.environment(ambient))
+        panel.acceptsMouseMovedEvents = true
+        panel.contentView = LockHostingView(rootView: LockView(model: model, ui: ui) { [weak self] full in self?.setFull(full) }.environment(ambient))
     }
 
     func start() {
@@ -81,7 +91,8 @@ final class LockScreenController {
     }
 
     func snapshot(to url: URL) throws {
-        guard let view = panel.contentView, let layer = view.layer else { return }
+        guard let view = panel.contentView else { return }
+        guard let layer = view.layer else { return }
         let scale = panel.backingScaleFactor
         let size = view.bounds.size
         guard let ctx = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }

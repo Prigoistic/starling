@@ -44,38 +44,62 @@ struct LockView: View {
 
     private func full(_ snapshot: Snapshot) -> some View {
         ZStack {
-            ZStack {
-                Color.black
-                if let art = model.artwork {
-                    Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
-                        .blur(radius: 90).opacity(0.35)
+            Color.black
+                .overlay {
+                    if let art = model.artwork {
+                        Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
+                            .blur(radius: 100).opacity(0.28)
+                    }
                 }
-            }
+                .clipped()
             .matchedGeometryEffect(id: "backdrop", in: space)
             .ignoresSafeArea()
+            .contentShape(Rectangle())
+            .onTapGesture { onToggle(false) }
 
-            VStack(spacing: 32) {
-                CoverArt(image: model.artwork, size: 320, corner: 24)
+            VStack(spacing: 0) {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    VStack(spacing: 4) {
+                        Text(context.date, format: .dateTime.weekday(.wide).day().month(.wide))
+                            .font(.text(20, .medium))
+                            .foregroundStyle(Palette.secondary)
+                        Text(context.date, format: .dateTime.hour().minute())
+                            .font(.text(120, .medium))
+                            .foregroundStyle(Palette.primary)
+                            .monospacedDigit()
+                    }
+                }
+                .padding(.top, 72)
+
+                Spacer(minLength: 32)
+
+                CoverArt(image: model.artwork, size: 300, corner: 24)
                     .matchedGeometryEffect(id: "cover", in: space)
-                VStack(spacing: 8) {
-                    Text(snapshot.track.title).font(.text(24, .medium)).foregroundStyle(Palette.primary)
-                    Text(snapshot.track.artist).font(.text(16)).foregroundStyle(Palette.secondary)
+                VStack(spacing: 6) {
+                    Text(snapshot.track.title).font(.text(22, .medium)).foregroundStyle(Palette.primary)
+                    Text(snapshot.track.artist).font(.text(15)).foregroundStyle(Palette.secondary)
                 }
                 .lineLimit(1)
+                .padding(.top, 28)
                 Scrubber(snapshot: snapshot, tint: model.tint) { model.perform(.seek($0)) }
-                    .frame(width: 440)
+                    .frame(width: 420)
+                    .padding(.top, 20)
                 HStack(spacing: 40) {
                     ControlButton(symbol: "backward.fill") { model.perform(.previous) }
                     ControlButton(symbol: snapshot.state == .playing ? "pause.fill" : "play.fill") { model.perform(.playPause) }
                     ControlButton(symbol: "forward.fill") { model.perform(.next) }
                 }
-                .scaleEffect(1.5)
+                .scaleEffect(1.4)
+                .padding(.top, 16)
+
+                Spacer(minLength: 32)
+
+                Text("Click anywhere to go back")
+                    .font(.text(12))
+                    .foregroundStyle(Palette.muted)
+                    .padding(.bottom, 40)
             }
             .frame(maxWidth: 520)
-
-            ControlButton(symbol: "chevron.down") { onToggle(false) }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .padding(40)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
