@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let ambient = Ambient()
     private let agents = Agents()
     private lazy var notch = NotchController(model: model, ambient: ambient, agents: agents)
+    private lazy var lockScreen = LockScreenController(model: model, ambient: ambient)
     private var statusItem: NSStatusItem?
     private let loginItem = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private let ambientItem = NSMenuItem(title: "Ambient Effects", action: #selector(toggleAmbient), keyEquivalent: "")
@@ -16,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ambient.start()
         agents.start()
         notch.start()
+        lockScreen.start()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "bird.fill", accessibilityDescription: "Starling")
@@ -49,6 +51,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "search": notch.setSearching(parts.count == 1 || parts[1] != "off")
         case "query" where parts.count == 2: notch.debugQuery(parts[1])
         case "snapshot" where parts.count == 2: try? notch.snapshot(to: URL(fileURLWithPath: parts[1]))
+        case "lock" where parts.count == 2: lockScreen.setFull(parts[1] == "full")
+        case "lock": lockScreen.locked()
+        case "unlock": lockScreen.unlocked()
+        case "lockshot" where parts.count == 2: try? lockScreen.snapshot(to: URL(fileURLWithPath: parts[1]))
         default: break
         }
     }
